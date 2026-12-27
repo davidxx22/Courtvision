@@ -2,15 +2,62 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import snapshot from '../lib/snapshot.json' with {type:'json'};
 import savedPreview from '../lib/saved-preview.json' with {type:'json'};
-import { dateKey, nextSlateChange, slateDate, tipLabel, summary } from '../lib/shared.mjs';
+import { dateKey, matchupKey, nextSlateChange, slateDate, tipLabel, summary } from '../lib/shared.mjs';
 import { analyze, hitsStatLine, rankPlayerMarkets, settle, summarizeAdvanced } from '../lib/analysis.mjs';
 import { board, sync } from '../lib/board.mjs';
+import { GET as readResults } from '../app/api/results/route.js';
 import { canProjectPlayer, playerAvailability } from '../lib/player-availability.mjs';
 import { parseEnteredMarkets } from '../lib/player-markets.mjs';
 import { screenshotMarketDraft, screenshotMarketRows, screenshotTextLayout } from '../lib/market-screenshot.mjs';
 import { readOneXBetMarkets } from '../lib/one-x-bet.mjs';
 import { gameAvailability } from '../lib/official-availability.mjs';
 import { parseReportRows, reportReferences } from '../lib/nba-injury-feed.mjs';
+import { applyFinals, recordForecast, resultAlert } from '../lib/tracked-forecasts.mjs';
+
+test('device forecasts survive refreshes and settle once against the originally tracked line',()=>{
+  const ga=snapshot.days['20261225'][0];
+  const game={...ga,key:matchupKey(ga),status:'scheduled'};
+  const now=Date.parse(game.time)-1000;
+  const team={code:game.home.code,name:game.home.nickname,result:'pending'};
+  const player={id:'p1',name:'Example Player',team:game.home.code,result:'pending',
+    stat:{metric:'ast',direction:'over',line:6.5},market:{method:'manual',checkedAt:now}};
+  const recorded=recordForecast(recordForecast({},game,'team',team,now),game,'player',player,now);
+  const reloaded=JSON.parse(JSON.stringify(recorded));
+  const updated={...player,stat:{...player.stat,line:8.5}};
+  assert.equal(recordForecast(reloaded,game,'player',updated,now),reloaded);
+  assert.equal(recordForecast(reloaded,game,'player',updated,now+1000,true),reloaded);
+  const final={...game,status:'final',away:{...game.away,score:99},home:{...game.home,score:101}};
+  const response={key:game.key,game:final,box:null};
+  const partial=applyFinals(reloaded,[response],now+10000);
+  assert.equal(partial[game.key].team.result,'correct');
+  assert.equal(partial[game.key].player.result,'pending');
+  const settled=applyFinals(partial,[{...response,box:[{id:'p1',team:player.team,ast:7}]}],now+20000);
+  assert.equal(settled[game.key].player.result,'correct');
+  assert.equal(settled[game.key].player.stat.line,6.5);
+  assert.match(resultAlert(settled[game.key],'player').body,/Over 6\.5 assists · Finished with 7 assists/);
+  assert.equal(resultAlert(settled[game.key],'team').settledAt,now+10000);
+  assert.equal(applyFinals(settled,[response],now+30000),settled);
+});
+
+test('the results endpoint returns a final score and a validated box for a tracked matchup',async()=>{
+  const previous=process.env.COURTVISION_SAVED_PREVIEW;
+  process.env.COURTVISION_SAVED_PREVIEW='1';
+  try {
+    const key='DEN-LAL-2026-12-24';
+    const params=new URLSearchParams({date:'2026-12-24',game:key,box:key});
+    const response=await readResults(new Request('http://localhost/api/results?'+params));
+    const {finals}=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(finals.length,1);
+    assert.equal(finals[0].key,key);
+    assert.equal(finals[0].game.status,'final');
+    assert.equal(finals[0].game.away.score,132);
+    assert.ok(finals[0].box.some(row=>row.team==='LAL'&&Number.isFinite(row.ast)));
+  } finally {
+    if(previous===undefined)delete process.env.COURTVISION_SAVED_PREVIEW;
+    else process.env.COURTVISION_SAVED_PREVIEW=previous;
+  }
+});
 
 test('NBA Christmas games appear as December 26 in Manila',()=>{
   const slate=snapshot.days['20261225'];

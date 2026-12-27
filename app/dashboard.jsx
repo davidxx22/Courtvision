@@ -3,12 +3,13 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, House, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
 import { average, dateKey, dayLabel, nextSlateChange, shift, slateDate, tipLabel, summary, round, signed } from '../lib/shared.mjs';
-import { hitsStatLine, metrics, rankPlayerMarkets } from '../lib/analysis.mjs';
+import { analyze, hitsStatLine, metrics, rankPlayerMarkets } from '../lib/analysis.mjs';
 import { teamAssets } from '../lib/team-assets.mjs';
 import { playerAvailability } from '../lib/player-availability.mjs';
 import { nbaInjuryUrl } from '../lib/official-availability.mjs';
-import { oneXBetNbaUrl, parseEnteredMarkets, playerMarketExpiry } from '../lib/player-markets.mjs';
+import { oneXBetNbaUrl, parseEnteredMarkets, validPlayerLine } from '../lib/player-markets.mjs';
 import { screenshotMarketDraft } from '../lib/market-screenshot.mjs';
+import { useTrackedForecasts } from './use-tracked-forecasts.js';
 import './scoreboard.css';
 import './player-stats.css';
 
@@ -213,9 +214,8 @@ function ScreenshotMarketReview({screenshot,position,onChange,onRemove}){
   </div>
  </details>;
 }
-function PlayerProjection({game,player}) {
+function PlayerProjection({game,player,onTrackPlayer,restore}) {
  const storageKey='courtvision:markets:'+game.key;
- const [manual,setManual]=useState(null);
  const [input,setInput]=useState('');
  const [error,setError]=useState('');
  const [now,setNow]=useState(null);
@@ -226,26 +226,27 @@ function PlayerProjection({game,player}) {
  useEffect(()=>{
   try{
    const saved=JSON.parse(localStorage.getItem(storageKey));
-   if(saved){setInput(saved.input);setManual(parseEnteredMarkets(saved.input,saved.checkedAt));}
+   if(saved)setInput(saved.input);
   }catch{}
  },[storageKey]);
- const latestMarket=player?.market??manual;
  useEffect(()=>{
   const update=()=>setNow(Date.now());
   update();
-  const deadline=latestMarket?.checkedAt?playerMarketExpiry(latestMarket,game):Date.parse(game.time);
-  const delay=deadline-Date.now();
+  const delay=Date.parse(game.time)-Date.now();
   const timer=delay>0?setTimeout(update,delay+50):null;
   document.addEventListener('visibilitychange',update);
   return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',update);};
- },[game.time,latestMarket?.checkedAt,latestMarket?.method]);
+ },[game.time]);
  const upcoming=game.status==='scheduled'&&(now===null||now<Date.parse(game.time));
- const automatic=upcoming&&player?.market&&(now===null||now<playerMarketExpiry(player.market,game))?player:null;
- const manualPick=upcoming&&manual&&now!==null?rankPlayerMarkets(game,game.analysis,manual,now):null;
- const selection=upcoming?automatic??manualPick:game.status==='scheduled'?null:player;
+ const [restoreId,metric,threshold,direction]=restore?.split('|')??[];
+ const restorePlayer=game.analysis.players.find(item=>String(item.id)===restoreId);
+ const restoreStat={metric,line:Number(threshold),direction};
+ const alreadyTracked=String(player?.id)===restoreId&&player?.stat?.metric===metric&&
+  player?.stat?.line===restoreStat.line&&player?.stat?.direction===direction;
+ const canRestore=upcoming&&!alreadyTracked&&restorePlayer&&validPlayerLine({name:restorePlayer.name,...restoreStat});
  const explanation=!upcoming?'No player forecast was recorded before tipoff.':
   !game.analysis.playerReportAvailable?'A recent player availability report is needed before a line can be ranked.':
-  game.marketAvailable||manual?.lines?.length&&now<playerMarketExpiry(manual,game)?'The available lines don’t match an eligible player with enough recent game data.':
+  game.analysis.marketAvailable?'The available lines don’t match an eligible player with enough recent game data.':
   'No current 1xBet player lines are available for this matchup.';
  function applyLines(event){
   event.preventDefault();
@@ -254,10 +255,16 @@ function PlayerProjection({game,player}) {
   const combined=[...new Set(allRows)].join('\n');
   const next=parseEnteredMarkets(combined);
   if(next.error){setError(next.error);return;}
-  setManual(next);
-  setNow(next.checkedAt);
-  setError('');
   try{localStorage.setItem(storageKey,JSON.stringify({input:combined,checkedAt:next.checkedAt}));}catch{}
+  setNow(next.checkedAt);
+  if(next.checkedAt>=Date.parse(game.time)){setError('The matchup has started.');return;}
+  const selection=rankPlayerMarkets(game,game.analysis,next,next.checkedAt);
+  if(!selection){setError('These lines don’t match an eligible player with verified recent data and availability.');return;}
+  onTrackPlayer(game,selection);
+  setInput(combined);
+  setScreenshots([]);
+  setScanMessage('');
+  setError('');
  }
  function updateScreenshot(index,changes){
   setScreenshots(previous=>previous.map((item,position)=>{
@@ -302,8 +309,12 @@ function PlayerProjection({game,player}) {
  }
  return <section className="panel stat-panel player-projection">
   <div className="section-label">Player projection</div>
-  {selection?<PlayerForecast game={game} player={selection}/>:<><h2>Projection unavailable</h2><p className="help">{explanation}</p></>}
-  {upcoming&&!automatic&&<details className="history-disclosure market-entry">
+  {player?<PlayerForecast game={game} player={player}/>:<><h2>Projection unavailable</h2><p className="help">{explanation}</p></>}
+  {canRestore&&<div className="history-disclosure">
+   <p>{restorePlayer.name} · {direction==='over'?'Over':'Under'} {restoreStat.line} {metrics[metric].toLowerCase()}</p>
+   <button className="primary" onClick={()=>onTrackPlayer(game,{...restorePlayer,stat:restoreStat,restored:true,result:'pending'})}>Restore earlier projection</button>
+  </div>}
+  {upcoming&&player?.market?.method!=='feed'&&<details className="history-disclosure market-entry">
    <summary>Import or enter 1xBet lines</summary>
    <p className="help">Choose up to six screenshots of this game’s full-game points, rebounds, or assists markets. Images are read on your device.</p>
    <a href={oneXBetNbaUrl} target="_blank" rel="noreferrer">1xBet NBA markets <Glyph name="external"/></a>
@@ -318,7 +329,7 @@ function PlayerProjection({game,player}) {
     <label htmlFor="matchup-markets">{screenshots.length?'Additional player markets':'Listed player markets'}</label>
     <textarea id="matchup-markets" value={input} onChange={event=>{editedManual.current=true;setInput(event.target.value);}} maxLength={12000} rows={3}
      placeholder="Player Name | rebounds | 8.5 | both" aria-describedby="matchup-markets-format"/>
-    <p className="help" id="matchup-markets-format">Use one row per line. Separate the player, stat, number, and side with |. Each entry can be ranked for 15 minutes.</p>
+    <p className="help" id="matchup-markets-format">Use one row per line. Separate the player, stat, number, and side with |. Ranking saves the strongest eligible line on this device.</p>
     {error&&<p role="alert" className="bad">{error}</p>}
     <button type="submit" className="text-button" disabled={reading}>Rank listed lines</button>
    </form>
@@ -338,6 +349,8 @@ function PlayerForecast({game,player}) {
   <h2 className="player-with-badge">{player.name} <AvailabilityBadge report={availability}/></h2>
   <div className="projection-headline">{stat?direction+' '+stat.line:range.low+'–'+range.high} {statName}</div>
   <div className="projection-context">{game.away.code} at {game.home.code} · {tipLabel(game.time)} PHT</div>
+  {player.restored&&<p className="help">Earlier projection restored on this device.</p>}
+  {!player.restored&&<>
   {player.market&&<p className="help">{player.market.method==='feed'?'1xBet line via OpticOdds':'1xBet line you entered'} · {tipLabel(player.market.checkedAt)} PHT</p>}
   {stat?<p>{player.name} finished {direction.toLowerCase()} this line in {stat.hits} of their last {player.logs.length} verified appearances. They averaged {round(average(player.logs.map(g=>g[metric])))} {statName} in {player.min} minutes per game.</p>:<p>{player.why}</p>}
   {stat&&<p className="help">{listedStatus?.mark==='P'?'Listed as Probable. Check the confirmed lineup closer to tipoff.':listedStatus?.mark==='A'?'Listed as Available in the matchup report.':listedStatus?listedStatus.label+' in the saved report.':'No injury designation in the checked report. Game participation is unconfirmed.'}</p>}
@@ -345,13 +358,14 @@ function PlayerForecast({game,player}) {
    {stat?<span>{stat.probability}% estimated chance</span>:<span>{player.min} min / game</span>}
    <span>{player.vsCount?player.vsCount+' vs. '+opponent.code:'No recent games vs. '+opponent.code}</span>
   </div>
+  </>}
   <Chart player={player} metric={metric} range={range} stat={stat}/>
-  <details className="history-disclosure projection-disclosure"><summary>Full breakdown</summary>
+  {!player.restored&&<details className="history-disclosure projection-disclosure"><summary>Full breakdown</summary>
    <p>Projection center {stat?.center??range.center} {statName}. {player.vsCount?player.vsCount+' recent '+(player.vsCount===1?'appearance':'appearances')+' against '+opponent.nickname+' informed the projection.':'Recent appearances supplied the projection.'}</p>
    {player.market?<p>Courtvision ranks the listed lines using recent results. Appearances against this opponent receive a little more weight.</p>:
     <p>The calendar checks this recorded {stat?statName+' line':'points range'}.</p>}
    {listedStatus&&<p>Availability report · {listedStatus.label}{availability.reason?' · '+availability.reason:''}.</p>}
-  </details>
+  </details>}
   {player.result!=='pending'&&<p className={player.result==='correct'?'good':'muted'}>{indicators[player.result]}{Number.isFinite(player.actual)?' · '+player.actual+' '+statName:''}</p>}
  </>;
 }
@@ -452,7 +466,7 @@ function TeamStats({game}) {
 function MatchSide({team}) {
  return <div className="match-side"><Logo team={team}/><span><b>{Number.isFinite(team.score)?team.score:team.record??'—'}</b><small>{team.nickname}</small></span></div>;
 }
-function Detail({game,games,activeTab,onTab,onOpen,onClose}) {
+function Detail({game,games,activeTab,onTab,onOpen,onClose,onTrackPlayer,restore}) {
  const {team,player}=game.analysis;
  const selectedTeam=[game.away,game.home].find(side=>side.code===activeTab);
  const tab=selectedTeam?.code??'prediction';
@@ -467,19 +481,35 @@ function Detail({game,games,activeTab,onTab,onOpen,onClose}) {
   <time dateTime={game.time}>{startDate}</time><small>{game.status!=='scheduled'?startTime+' PHT':'PHT'}</small>
  </div><MatchSide team={game.home}/></div>
  <div className="tabs match-tabs" role="group" aria-label="Matchup tabs">{matchTabs.map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>onTab(id)}>{label}</button>)}</div>
- {tab==='prediction'&&<>{game.forecastUntracked&&<p className="help prediction-note">Pregame predictions update as more data comes in.</p>}<div className="detail-panels game-analysis"><section className="panel stat-panel"><div className="section-label">Team forecast</div><h2>{team?team.name+' · '+team.probability+'%':'Forecast unavailable'}</h2>{team?<><ul>{team.why.map(x=><li key={x}>{x}</li>)}</ul><p className="help">Estimated probability from the team model. Lineup changes can shift the matchup.</p>{team.result!=='pending'&&<p className={team.result==='correct'?'good':'bad'}>{indicators[team.result]} · Winner {team.actual??'unavailable'}</p>}</>:<p className="help">A forecast requires five verified recent games per team and a pre-tipoff snapshot.</p>}</section>
- <PlayerProjection game={game} player={player}/>
- <AvailabilityReport items={game.analysis.injuries??[]} available={game.analysis.injuries!==null} time={game.analysis.injuryAt} source={game.analysis.injurySource}/></div>
- <details className="history-disclosure matchup-team-form"><summary>Team stats</summary><TeamStats game={game}/></details></>}
+ {tab==='prediction'&&<div className="detail-panels game-analysis"><section className="panel stat-panel"><div className="section-label">Team forecast</div><h2>{team?team.name+' · '+team.probability+'%':'Forecast unavailable'}</h2>{team?<><ul>{team.why.map(x=><li key={x}>{x}</li>)}</ul><p className="help">Estimated probability from the team model. Lineup changes can shift the matchup.</p>{team.result!=='pending'&&<p className={team.result==='correct'?'good':'muted'}>{indicators[team.result]}{team.actual?' · Winner '+team.actual:''}</p>}</>:<p className="help">A forecast requires five verified recent games per team and a pre-tipoff snapshot.</p>}</section>
+ <PlayerProjection game={game} player={player} onTrackPlayer={onTrackPlayer} restore={restore}/>
+ <AvailabilityReport items={game.analysis.injuries??[]} available={game.analysis.injuries!==null} time={game.analysis.injuryAt} source={game.analysis.injurySource}/></div>}
+ {tab==='prediction'&&<details className="history-disclosure matchup-team-form"><summary>Team stats</summary><TeamStats game={game}/></details>}
  {selectedTeam&&<PlayerStats key={selectedTeam.code} game={game} team={selectedTeam}/>}
  <div className="sources"><a href={game.url} target="_blank" rel="noreferrer">{game.source} <Glyph name="external"/></a><a href={nbaInjuryUrl} target="_blank" rel="noreferrer">Official injury reports <Glyph name="external"/></a>{game.lockedAt&&<span>Forecast recorded {tipLabel(game.lockedAt)} PHT on {fmt(dateKey(game.lockedAt),{month:'short',day:'numeric'})}</span>}</div>
  </section>;
 }
-function Settings({data,prefs,setPrefs,install,installable,message,setMessage}) {
+function Settings({data,prefs,setPrefs,install,installable,message,setMessage,resultHistory,onResult}) {
  const [enabled,setEnabled]=useState(false);
+ const [permission,setPermission]=useState('default');
  useEffect(()=>{
    if('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(r=>r?.pushManager?.getSubscription()).then(s=>setEnabled(Boolean(s))).catch(()=>{});
+   if('Notification' in window)setPermission(Notification.permission);
  },[]);
+ async function enableResultAlerts() {
+  if(!('Notification' in window)||!('serviceWorker' in navigator)){
+   setMessage('On iPhone, add Courtvision to your Home Screen and open it there to enable device alerts.');
+   return;
+  }
+  try {
+   const granted=await Notification.requestPermission();
+   setPermission(granted);
+   if(granted==='granted')setPrefs({...prefs,results:true});
+   setMessage(granted==='granted'?'Device result alerts enabled.':'You can allow notifications in your browser or device settings.');
+  } catch {
+   setMessage('This browser could not enable device alerts. Results are still available in Courtvision.');
+  }
+ }
  async function subscription(enable,nextPrefs=prefs) {
   if(!navigator.onLine){setMessage('Connect to the internet to change push settings.');return;}
   if(!data.pushKey||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){setMessage('Push setup or browser support is unavailable.');return;}
@@ -505,13 +535,17 @@ function Settings({data,prefs,setPrefs,install,installable,message,setMessage}) 
   }catch(e){setMessage(e.message);}
  }
  return <div className="settings-view"><section className="panel stat-panel"><h2>Notifications</h2>
-  <p>{data.previewMode?'Push notifications require a host with persistent storage.':!data.pushKey?'Push keys need to be configured on the server before notifications can be enabled.':'Choose which NBA updates this device receives.'}</p>
-  {Object.entries({ready:'New forecasts',results:'Verified team and player results',daily:'Daily results summary'}).map(([key,label])=><label className="setting-row" key={key}>{label}<input type="checkbox" checked={prefs[key]} onChange={e=>{const next={...prefs,[key]:e.target.checked};setPrefs(next);if(enabled)subscription(true,next);}}/></label>)}
-  <button className="primary" onClick={()=>subscription(!enabled)} disabled={!data.pushKey}>{enabled?'Disable push notifications':'Enable push notifications'}</button>{message&&<p role="status" className="help">{message}</p>}
+  <p>{data.pushKey?'Choose which NBA updates this device receives.':'Courtvision checks your saved forecasts while the app is open and when you return.'}</p>
+  {Object.entries(data.pushKey?{ready:'New forecasts',results:'Verified team and player results',daily:'Daily results summary'}:{results:'Team and player result alerts'}).map(([key,label])=><label className="setting-row" key={key}>{label}<input type="checkbox" checked={prefs[key]} onChange={e=>{const next={...prefs,[key]:e.target.checked};setPrefs(next);if(enabled&&data.pushKey)subscription(true,next);}}/></label>)}
+  {data.pushKey?<button className="primary" onClick={()=>subscription(!enabled)}>{enabled?'Disable push notifications':'Enable push notifications'}</button>:
+   <button className="primary" onClick={enableResultAlerts} disabled={permission==='granted'}>{permission==='granted'?'Device alerts allowed':'Enable device alerts'}</button>}
+  {message&&<p role="status" className="help">{message}</p>}
+  {resultHistory.length>0&&<div className="result-alerts"><h3>Recent result alerts</h3>{resultHistory.map(alert=>
+   <button className="result-row" key={alert.id} onClick={()=>onResult(alert.url)}><span><strong>{alert.title}</strong><small>{alert.body}</small></span><Glyph name="right"/></button>)}</div>}
  </section><section className="panel stat-panel"><div className="section-label">Home screen</div><h2>Install Courtvision</h2><p>Open saved schedules and analyses from your home screen. Previously viewed data remains available offline.</p><button className="primary" onClick={install}>{installable?'Install app':'Show install instructions'}</button></section></div>;
 }
 
-export default function Dashboard({initial,initialView,initialGame,initialTab,initialFollowSlate}) {
+export default function Dashboard({initial,initialView,initialGame,initialTab,initialFollowSlate,initialRestore}) {
  const [data,setData]=useState(initial), [date,setDate]=useState(initial.date), [view,setView]=useState(['calendar','settings'].includes(initialView)?initialView:'schedule');
  const [gameKey,setGameKey]=useState(typeof initialGame==='string'?initialGame:null);
  const [gameTab,setGameTab]=useState(initialTab??'prediction');
@@ -519,9 +553,27 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  const [gameFilter,setGameFilter]=useState('all');
  const [offline,setOffline]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [prefs,setPrefs]=useState(basePrefs),[prompt,setPrompt]=useState(null),[notice,setNotice]=useState(''),[installHelp,setInstallHelp]=useState(false);
+ const {tracked,trackPlayer,resultHistory,newAlerts,clearAlerts}=useTrackedForecasts(data,prefs);
  const requestId=useRef(0);
- const games=data.date===date?data.games:[];
- const game=games.find(g=>g.key===gameKey);
+ const entries=useMemo(()=>{
+  const merged=new Map(data.entries.map(entry=>[entry.key,entry]));
+  for(const entry of Object.values(tracked)){
+   const archived=merged.get(entry.key);
+   merged.set(entry.key,{...archived,...entry});
+  }
+  return [...merged.values()];
+ },[data.entries,tracked]);
+ const games=(data.date===date?data.games:[]).map(matchup=>{
+  const saved=tracked[matchup.key];
+  if(!saved)return matchup;
+  const recordedGame=['final','canceled'].includes(saved.game.status)?saved.game:null;
+  return {...matchup,...recordedGame,analysis:{...matchup.analysis,
+   team:saved.team??matchup.analysis.team,player:saved.player??matchup.analysis.player}};
+ });
+ const savedMatchup=tracked[gameKey];
+ const game=games.find(g=>g.key===gameKey)??(savedMatchup?.date===date?{
+  ...savedMatchup.game,analysis:{...analyze(savedMatchup.game,[],{}),team:savedMatchup.team,player:savedMatchup.player},
+ }:null);
  const dates=useMemo(()=>{
   const defaultStart=shift(data.today,-1);
   const start=date<defaultStart||date>shift(defaultStart,6)?shift(date,-2):defaultStart;
@@ -625,11 +677,16 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  const hasPlayer=games.filter(g=>g.analysis.player).length;
  const gamesByStatus=games.reduce((groups,g)=>{(groups[g.status]??=[]).push(g);return groups;},{});
  const visibleGames=gameFilter==='all'?games:gamesByStatus[gameFilter]??[];
- const recent=[...data.entries].filter(e=>[e.team,e.player].some(x=>['correct','incorrect'].includes(x?.result)))
+ const recent=entries.filter(e=>[e.team,e.player].some(x=>['correct','incorrect'].includes(x?.result)))
    .sort((a,b)=>Date.parse(b.game.time)-Date.parse(a.game.time)).slice(0,4);
  const nav=[['schedule','Scores'],['calendar','Calendar'],['settings','Settings']];
  const navigate=(target)=>target==='schedule'?chooseSlate():choose(date,target);
  const open=(key)=>choose(date,'schedule',key);
+ const openResult=(url)=>{
+  const params=new URLSearchParams(url.slice(2));
+  clearAlerts();
+  choose(params.get('date'),'schedule',params.get('game'),'prediction',false);
+ };
  const matchupOpen=view==='schedule'&&Boolean(game);
  return <div className={'app-shell'+(matchupOpen?' matchup-open':'')}>
  <header className="header"><div className="header-inner"><button className="brand" aria-label="Courtvision scores" onClick={()=>chooseSlate()}><img src="/icon-192.png" alt=""/><span>Courtvision</span></button>
@@ -637,6 +694,10 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   <div className="header-actions">{offline&&<span className="offline-label">Offline</span>}<button className="icon-button notification" aria-label="Notification settings" onClick={()=>choose(date,'settings')}><Glyph name="bell"/></button></div>
  </div></header>
  <main className="main">
+ {newAlerts.length>0&&<section className="panel result-notice" aria-label="New forecast results">
+  <div aria-live="polite">{newAlerts.map(alert=><button className="result-row" key={alert.id} onClick={()=>openResult(alert.url)}><span><strong>{alert.title}</strong><small>{alert.body}</small></span><Glyph name="right"/></button>)}</div>
+  <button className="text-button" onClick={clearAlerts}>Dismiss</button>
+ </section>}
  {view==='schedule'&&!game&&<>
   <section className="scoreboard-head"><h1>NBA</h1></section>
   <div className="date-toolbar"><button className="date-calendar icon-button" aria-label="Open results calendar" onClick={()=>choose(date,'calendar')}><Glyph name="calendar"/></button><DateStrip dates={dates} date={date} today={data.today} onDay={chooseSlate}/></div>
@@ -648,14 +709,14 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
    {!games.length&&!error&&<div className="panel empty">{data.date!==date?'Loading matchups…':data.verified?'No NBA games scheduled.':'The schedule is unavailable for this date.'}</div>}
    <div className="slate-tools"><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">NBA & ESPN data <Glyph name="verified"/></a>{!data.previewMode&&<button className="text-button" disabled={busy||offline} onClick={()=>refresh(date,true)}><Glyph name="refresh"/>{busy?'Updating…':'Refresh'}</button>}</div>
    {games.length>0&&<div className="score-filters" role="group" aria-label="Filter games by status">{gameFilters.map(([value,label])=><button key={value} aria-pressed={gameFilter===value} onClick={()=>setGameFilter(value)}>{label}<span>{value==='all'?games.length:gamesByStatus[value]?.length??0}</span></button>)}</div>}
-  </section><aside className="sidebar"><Tracker entries={data.entries} date={date} onCalendar={()=>choose(date,'calendar')}/>
+  </section><aside className="sidebar"><Tracker entries={entries} date={date} onCalendar={()=>choose(date,'calendar')}/>
   <section className="panel source-panel"><h3>Data & forecasts</h3><div><span>Team forecasts</span><b>{hasTeam}/{games.length}</b></div><div><span>Player projections</span><b>{hasPlayer}/{games.length}</b></div><div><span>Last update</span><b>{data.updatedAt?fmt(dateKey(data.updatedAt),{month:'short',day:'numeric'})+' · '+tipLabel(data.updatedAt):'Unavailable'}</b></div><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">NBA official schedule <Glyph name="external"/></a></section>
   {recent.length>0&&<section className="panel selected-results"><h3>Recent results</h3>{recent.map(e=><button className="result-row" key={e.key} onClick={()=>choose(e.date,'schedule',e.key,'prediction',e.date===slateDate())}><span><strong>{e.game.away.code} @ {e.game.home.code}</strong><small>{e.team?'Team '+indicators[e.team.result]:'Team unavailable'} · {e.player?'Player '+indicators[e.player.result]:'Player unavailable'}</small></span><Glyph name="right"/></button>)}</section>}
   </aside></div>
  </>}
- {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,'schedule',game.key,tab)} onOpen={open} onClose={()=>chooseSlate(followSlate?slateDate():date)}/>}
- {view==='calendar'&&<><div className="page-title"><h1>Results calendar</h1></div><Calendar date={date} entries={data.entries} onDay={(d)=>choose(d,'calendar',null,'prediction',false)} onOpen={open}/></>}
- {view==='settings'&&<><div className="page-title"><h1>Settings</h1></div><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice}/></>}
+ {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,'schedule',game.key,tab)} onOpen={open} onClose={()=>chooseSlate(followSlate?slateDate():date)} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}
+ {view==='calendar'&&<><div className="page-title"><h1>Results calendar</h1></div><Calendar date={date} entries={entries} onDay={(d)=>choose(d,'calendar',null,'prediction',false)} onOpen={open}/></>}
+ {view==='settings'&&<><div className="page-title"><h1>Settings</h1></div><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice} resultHistory={resultHistory} onResult={openResult}/></>}
  {installHelp&&<div className="panel install-help"><h3>Install from your browser</h3><p>On iPhone or iPad, open this site in Safari and use Share → Add to Home Screen. In supported desktop and Android browsers, look for Install in the address bar or browser menu.</p><button onClick={()=>setInstallHelp(false)}>Close</button></div>}
  </main><footer className="footer"><span>Courtvision</span></footer>
  <nav className="mobile-nav" aria-label="Mobile navigation">{nav.map(([key,label])=><button key={key} aria-label={label} title={label} aria-current={view===key?'page':undefined} onClick={()=>navigate(key)}><Glyph name={key}/></button>)}</nav>

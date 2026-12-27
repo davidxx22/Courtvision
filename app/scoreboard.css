@@ -70,7 +70,10 @@
 .match-tabs button { height:42px; padding:4px; min-height:0; font-size:16px; font-weight:750; }
 .match-tabs button[aria-pressed=true] { color:var(--green); border-bottom-color:#199164; }
 .matchup-team-form { margin-top:12px; }
-.prediction-note { margin-bottom:12px; }
+.result-notice { padding:8px 12px; margin-bottom:12px; }
+.result-notice .text-button { margin:4px 0 0; }
+.result-alerts { margin-top:18px; }
+.result-alerts .result-row small,.result-notice .result-row small { white-space:normal; }
 
 @media (hover:hover) {
  .date-strip button:hover,.game-strip button:hover,.score-open:hover { background:var(--raised); }
