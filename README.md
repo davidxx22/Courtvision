@@ -30,11 +30,11 @@ npm start
 
 ## Sync, storage and deployment
 
-### Vercel phone preview
+### Vercel
 
-Import this repository as a Next.js project with the root directory left at the repository root. The app uses a read-only snapshot on Vercel and opens on the December 26, 2026 Philippine-time slate. The preview includes recorded forecasts, final scores, and calendar results. Live refresh and push are unavailable in this mode.
+Import this repository as a Next.js project with the root directory left at the repository root. The main scoreboard shows today’s Philippine-time slate until 8 PM, then moves to tomorrow’s games. That change also happens when an open app returns from the background. Dates chosen manually stay selected.
 
-Vercel normally supplies the VERCEL environment variable automatically. If system environment variables are disabled in your project settings, add COURTVISION_SAVED_PREVIEW=1 before deploying. The saved preview needs no API keys.
+With Vercel system environment variables enabled, the app reads current schedules, box scores, and availability reports, with the bundled snapshot as a fallback. Pregame predictions are generated on demand from available data. New predictions are not archived in the calendar in Vercel mode, which also disables push. COURTVISION_SAVED_PREVIEW=1 limits the app to the bundled data. Neither mode needs API keys.
 
 ### Live deployment
 

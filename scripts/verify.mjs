@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import snapshot from '../lib/snapshot.json' with {type:'json'};
-import { dateKey, tipLabel, summary } from '../lib/shared.mjs';
+import { dateKey, nextSlateChange, slateDate, tipLabel, summary } from '../lib/shared.mjs';
 import { analyze, settle, summarizeAdvanced } from '../lib/analysis.mjs';
 import { board, sync } from '../lib/board.mjs';
 import { playerAvailability } from '../lib/player-availability.mjs';
@@ -11,6 +11,15 @@ test('NBA Christmas games appear as December 26 in Manila',()=>{
   assert.equal(slate.length,5);
   assert.deepEqual(slate.map(g=>dateKey(g.time)),Array(5).fill('2026-12-26'));
   assert.deepEqual(slate.map(g=>tipLabel(g.time)),['1:00 AM','3:30 AM','6:00 AM','9:00 AM','11:30 AM']);
+});
+
+test('the default slate rolls once at 8 PM Manila time and stays selected through midnight',()=>{
+  assert.equal(slateDate('2026-12-27T19:59:59+08:00'),'2026-12-27');
+  assert.equal(slateDate('2026-12-27T12:00:00Z'),'2026-12-28');
+  assert.equal(slateDate('2026-12-28T00:01:00+08:00'),'2026-12-28');
+  assert.equal(slateDate('2026-12-31T20:00:00+08:00'),'2027-01-01');
+  assert.equal(nextSlateChange('2026-12-27T19:59:59+08:00'),Date.parse('2026-12-27T12:00:00Z'));
+  assert.equal(nextSlateChange('2026-12-27T20:00:00+08:00'),Date.parse('2026-12-28T12:00:00Z'));
 });
 
 test('forecasting uses pregame evidence for all five Christmas matchups',()=>{
@@ -53,10 +62,19 @@ test('the Vercel phone preview serves saved results without enabling writes or n
     assert.equal(slate.canRefresh,false);
     assert.equal(slate.pushKey,null);
     assert.equal((await sync()).refreshed,false);
-    const december28=await board('2026-12-28');
+    const rollover=new Date('2026-12-27T20:00:00+08:00');
+    const december28=await board(slateDate(rollover),rollover);
     const thunder=december28.games.find(g=>g.away.code==='OKC'&&g.home.code==='HOU');
     assert.ok(thunder.analysis.injuries.some(p=>p.name==='Shai Gilgeous-Alexander'&&playerAvailability(p)?.mark==='O'));
+    const jabari=thunder.analysis.injuries.find(p=>p.name==='Jabari Smith Jr.');
+    assert.equal(playerAvailability(jabari).mark,'P');
+    assert.ok(jabari.sourceUrl?.includes('nba.com'));
     assert.ok(thunder.analysis.players.some(p=>p.team==='OKC'&&Number.isFinite(p.advanced.fg)));
+    assert.ok(thunder.analysis.team&&thunder.analysis.player&&thunder.forecastUntracked);
+    assert.equal(thunder.analysis.player.result,'pending');
+    assert.notEqual(thunder.analysis.player.name,'Shai Gilgeous-Alexander');
+    const afterTip=await board('2026-12-28',new Date('2026-12-28T04:31:00+08:00'));
+    assert.equal(afterTip.games.find(g=>g.key===thunder.key).analysis.player,null);
   } finally {
     if(prior===undefined) delete process.env.COURTVISION_SAVED_PREVIEW;
     else process.env.COURTVISION_SAVED_PREVIEW=prior;

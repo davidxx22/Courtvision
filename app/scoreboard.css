@@ -69,11 +69,11 @@
 .match-start h2 { font-size:18px; font-weight:750; margin:0; }
 .match-start time { color:var(--secondary); white-space:nowrap; font-size:13px; }
 .match-start small { color:var(--muted); font-size:11px; min-height:14px; }
-.tabs.match-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; margin:0 0 8px; border-block:1px solid var(--line); }
+.tabs.match-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; margin:0 0 8px; border-block:1px solid var(--line); }
 .match-tabs button { height:42px; padding:4px; min-height:0; font-size:16px; font-weight:750; }
 .match-tabs button[aria-pressed=true] { color:var(--green); border-bottom-color:#199164; }
 .matchup-team-form { margin-top:12px; }
-.match-feed { padding-top:8px; }
+.prediction-note { margin-bottom:12px; }
 
 @media (hover:hover) {
  .date-strip button:hover,.game-strip button:hover,.score-open:hover { background:var(--raised); }
@@ -120,7 +120,6 @@
  .app-shell .mobile-nav button { display:grid; place-items:center; height:38px; min-height:38px; border-radius:20px; color:var(--secondary); border:0; }
  .app-shell .mobile-nav button[aria-current] { color:var(--text); background:#252525; }
  .app-shell .mobile-nav .glyph { width:21px; height:21px; stroke-width:2.4; }
- .app-shell.matchup-open .mobile-nav { grid-template-columns:repeat(2,1fr); }
 }
 @media (max-width:360px) {
  .match-side { gap:2px; }
