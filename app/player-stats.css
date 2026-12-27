@@ -1,104 +1,54 @@
-.player-with-badge { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.availability-badge {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  min-width: 18px;
-  height: 18px;
-  padding-inline: 3px;
-  border-radius: 50%;
-  background: var(--raised);
-  color: var(--text);
-  font: 600 11px/1 var(--font);
-}
-.availability-badge[data-long=true] { padding-inline: 5px; border-radius: 4px; }
-.availability-badge.out { color: #fff; background: #b52f3e; }
-.availability-badge.probable { color: #122219; background: #76c793; }
-.availability-badge.questionable { color: #2b210e; background: #f0c66d; }
-.stat-panel .projection-availability-note { color: var(--bad); }
-.stat-panel .availability-list { list-style: none; padding: 0; margin: 8px 0 0; }
-.stat-panel .availability-list li + li { margin-top: 0; }
-.availability-list li {
-  display: grid;
-  grid-template-columns: minmax(0,1fr) auto;
-  align-items: center;
-  gap: 8px;
-  padding-block: 8px;
-  border-bottom: 1px solid var(--line);
-}
-.availability-list small { display: block; color: var(--muted); }
-.reported-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; max-width: 122px; font-size: 12px; text-align: right; }
 
-.directory-header { margin-bottom: 12px; }
-.directory-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 12px; }
-.directory-toggle { display: flex; flex-wrap: wrap; gap: 4px; }
-.directory-toggle button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 4px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--panel-deep);
-  color: var(--secondary);
-  font-size: 13px;
-  font-weight: 500;
-}
-.directory-toggle button[aria-pressed=true] { color: var(--text); border-color: var(--muted); background: var(--raised); }
-.availability-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 12px; color: var(--secondary); font-size: 12px; }
-.availability-key > span { display: inline-flex; align-items: center; gap: 4px; }
-.directory-notice { margin-bottom: 12px; }
-.roster-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
-.roster-table thead { background: var(--panel-deep); color: var(--muted); }
-.roster-table thead th:first-child { text-align: left; width: 48%; padding-left: 8px; }
-.roster-table th, .roster-table td { padding: 4px; text-align: right; border-bottom: 1px solid var(--line); }
-.roster-table thead button { min-height: 36px; background: transparent; border: 0; padding: 0; color: inherit; font-size: 12px; font-weight: 500; }
-.roster-table thead button[aria-pressed=true] { color: var(--green); }
-.roster-table .roster-row th { text-align: left; padding-left: 8px; }
-.roster-table .roster-row td { color: var(--secondary); font-size: 15px; font-weight: 500; }
-.roster-table .roster-row td.sorted-stat { color: var(--text); }
-.roster-player {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 4px 0;
-  background: transparent;
-  border: 0;
-  text-align: left;
-}
-.roster-player[aria-expanded=true] { color: var(--green); }
-.roster-identity { min-width: 0; }
-.roster-identity .player-with-badge { gap: 2px 4px; }
-.roster-identity .player-with-badge > span:first-child { overflow-wrap: anywhere; }
-.roster-identity small { display: block; color: var(--muted); font-size: 12px; }
-.roster-photo {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  overflow: hidden;
-  border-radius: 7px;
-  background: var(--raised);
-  color: var(--secondary);
-  font: 500 11px/1 var(--mono);
-}
-.roster-photo img { width: 100%; height: 100%; object-fit: cover; }
-.roster-chart td { padding: 0; text-align: left; }
-.roster-chart .projection-chart { margin-block: 8px; }
+.player-with-badge { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+.availability-badge { display:inline-grid; vertical-align:baseline; place-items:center; flex:none; min-width:16px; height:16px; padding-inline:2px; border-radius:50%; background:#272727; color:var(--text); font:700 10px/1 var(--font); }
+.availability-badge[data-long=true] { padding-inline:4px; border-radius:4px; }
+.availability-badge.out { color:#fff; background:#ea2230; }
+.availability-badge.probable { color:#0b2316; background:#63c589; }
+.availability-badge.questionable { color:#251e0d; background:#eac45d; }
+.stat-panel .projection-availability-note { color:var(--bad); }
+.stat-panel .availability-list { list-style:none; padding:0; margin:8px 0 0; }
+.stat-panel .availability-list li + li { margin:0; }
+.availability-list li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding-block:8px; border-bottom:1px solid var(--line); }
+.availability-list small { display:block; color:var(--muted); }
+.reported-status { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:4px 8px; max-width:122px; font-size:12px; text-align:right; }
 
-@media (max-width: 520px) {
-  .directory-toggle button { min-height: 40px; font-size: 12px; }
-  .directory-header { align-items: baseline; }
-  .roster-table th, .roster-table td { padding-inline: 2px; }
-  .roster-table thead th:first-child, .roster-table .roster-row th { padding-left: 4px; }
-  .roster-table thead button, .roster-identity small { font-size: 11px; }
-  .roster-table .roster-row td { font-size: 13px; }
-  .roster-player { gap: 4px; font-size: 12px; }
-  .roster-photo { width: 24px; height: 24px; }
-  .reported-status { max-width: 96px; }
+.player-directory { min-width:0; }
+.player-directory .directory-toggle { display:grid; grid-template-columns:1fr 1fr; height:36px; padding:2px; margin-bottom:16px; border:1px solid #383838; border-radius:24px; }
+.directory-toggle button { border:0; border-radius:22px; background:transparent; color:var(--secondary); font-size:16px; font-weight:750; }
+.directory-toggle button[aria-pressed=true] { color:#000; background:var(--game-green); }
+.directory-notice { margin-top:12px; }
+.roster-scroll { width:100%; overflow-x:auto; scrollbar-width:none; overscroll-behavior-inline:contain; }
+.roster-scroll::-webkit-scrollbar { display:none; }
+.roster-table { --player-lane:46px; --column-width:44px; min-width:max(100%,calc(var(--player-lane) + var(--column-count) * var(--column-width))); font-variant-numeric:tabular-nums; }
+.roster-header,.roster-row { display:grid; grid-template-columns:var(--player-lane) repeat(var(--column-count),minmax(var(--column-width),1fr)); }
+.roster-header { min-height:28px; align-items:center; }
+.roster-header .roster-lane { grid-row:1; }
+.roster-row { min-height:51px; grid-template-rows:minmax(21px,max-content) 22px; align-content:center; }
+.roster-lane { grid-column:1; grid-row:1 / span 2; position:sticky; left:0; z-index:2; background:var(--bg); display:flex; align-items:center; }
+.roster-header [role=columnheader],.roster-metric { text-align:left; padding-left:2px; }
+.roster-header button { display:inline-flex; align-items:center; gap:1px; min-height:26px; padding:0; background:transparent; border:0; color:var(--muted); font-size:11px; font-weight:750; }
+.roster-header button[aria-pressed=true],.roster-row .sorted-stat { color:var(--green); }
+.roster-header button .glyph { width:11px; height:11px; stroke-width:2.5; }
+.roster-player { position:sticky; left:var(--player-lane); z-index:1; grid-row:1; grid-column:2 / -1; justify-self:start; width:min(calc(100vw - 80px),460px); background:var(--bg); min-width:0; line-height:1.15; }
+.roster-player button { display:block; min-height:21px; max-width:100%; padding:0 2px; border:0; background:transparent; text-align:left; font-size:13px; color:var(--text); }
+.roster-player button[aria-expanded=true] { color:var(--green); }
+.roster-identity { display:inline; }
+.roster-identity small { color:var(--secondary); font-size:12px; }
+.roster-metric { grid-row:2; color:var(--text); line-height:1.1; font-size:17px; font-weight:750; }
+.roster-photo { display:grid; place-items:center; flex:none; width:40px; height:40px; overflow:hidden; border-radius:50%; background:#101f2b; color:var(--secondary); font:600 11px/1 var(--font); }
+.roster-photo img { width:100%; height:100%; object-fit:cover; }
+.roster-chart { position:sticky; left:0; width:min(calc(100vw - 32px),100%); }
+.roster-chart .projection-chart { margin-block:8px; }
+.recent-roster { margin:0; padding:0; list-style:none; }
+.recent-roster li { display:flex; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); }
+.roster-detail { display:block; margin-top:2px; font-size:12px; color:var(--muted); }
+
+@media (max-width:380px) {
+ .roster-table { --player-lane:40px; --column-width:42px; }
+ .roster-photo { width:34px; height:34px; }
+ .roster-player { width:min(calc(100vw - 72px),460px); }
+ .roster-player button { font-size:12px; }
+ .roster-identity small { font-size:11px; }
+ .roster-metric { font-size:16px; }
+ .reported-status { max-width:96px; }
 }

@@ -2,19 +2,20 @@
 /* Design pass informed by Unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. */
 :root {
   color-scheme: dark;
-  --bg: #151716;
-  --panel-deep: #111312;
-  --panel: #1b1e1c;
-  --raised: #252826;
-  --line: #303532;
-  --text: #eeeeea;
-  --secondary: #babfba;
-  --muted: #959e97;
-  --green: #bbf678;
-  --ink: #172016;
+  --bg: #000;
+  --panel-deep: #070707;
+  --panel: #101010;
+  --raised: #171717;
+  --line: #181818;
+  --text: #eeeeee;
+  --secondary: #cacaca;
+  --muted: #999999;
+  --green: #20a477;
+  --game-green: #007245;
+  --ink: #070b09;
   --amber: #d6b382;
   --bad: #e6a6a0;
-  --font: "Segoe UI", system-ui, sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --mono: "Cascadia Mono", ui-monospace, Consolas, monospace;
   --ease: cubic-bezier(.22, 1, .36, 1);
 }

@@ -10,5 +10,5 @@ export default async function Page({searchParams}: { searchParams: Promise<Recor
    Number.isFinite(Date.parse(params.date)) && new Date(params.date).toISOString().slice(0,10)===params.date;
  let data=await board(valid?String(params.date):isSavedPreview()?savedPreviewDate:today);
  if(!valid&&!data.games.length){const next=await board(shift(today,1));if(next.games.length)data=next;}
- return <Dashboard initial={data} initialView={typeof params.view==="string" ? params.view : undefined} initialGame={typeof params.game==="string" ? params.game : undefined}/>;
+ return <Dashboard initial={data} initialView={typeof params.view==="string" ? params.view : undefined} initialGame={typeof params.game==="string" ? params.game : undefined} initialTab={typeof params.tab==="string" ? params.tab : undefined}/>;
 }

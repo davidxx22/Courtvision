@@ -8,7 +8,7 @@ export const metadata: Metadata={
  appleWebApp:{ capable:true, statusBarStyle:'black-translucent', title:'Courtvision' },
  icons:{icon:'/icon-192.png',apple:'/icon-192.png'},
 };
-export const viewport: Viewport={themeColor:'#151716',colorScheme:'dark'};
+export const viewport: Viewport={themeColor:'#000000',colorScheme:'dark',viewportFit:'cover'};
 export default function Layout({children}: { children: ReactNode }) {
  return <html lang="en"><body>{children}</body></html>;
 }

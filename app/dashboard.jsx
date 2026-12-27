@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Bell, CalendarDays, ChevronLeft, ChevronRight, Clock3, List, RefreshCw, Settings2 } from 'lucide-react';
+import { ArrowUpRight, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, House, MessageCircle, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
 import { average, dateKey, dayLabel, shift, tipLabel, summary, round, signed } from '../lib/shared.mjs';
 import { metrics } from '../lib/analysis.mjs';
 import { teamAssets } from '../lib/team-assets.mjs';
@@ -9,7 +9,7 @@ import { playerAvailability } from '../lib/player-availability.mjs';
 import './scoreboard.css';
 import './player-stats.css';
 
-const icons={schedule:List,calendar:CalendarDays,settings:Settings2,left:ChevronLeft,right:ChevronRight,bell:Bell,clock:Clock3,external:ArrowUpRight,refresh:RefreshCw};
+const icons={schedule:House,calendar:CalendarDays,settings:SettingsIcon,left:ChevronLeft,right:ChevronRight,down:ChevronDown,bell:Bell,external:ArrowUpRight,refresh:RefreshCw,verified:CircleCheck,feed:MessageCircle};
 function Glyph({name}){
  const Icon=icons[name];
  return <Icon className="glyph" aria-hidden="true" size={16} strokeWidth={1.5}/>;
@@ -36,8 +36,7 @@ function ScoreTeam({team,winner=false}) {
  const hasScore=Number.isFinite(team.score);
  return <span className={'score-team'+(hasScore?' scored':'')+(winner?' score-winner':'')}>
   <Logo team={team}/>
-  <span className="score-team-name">{team.record&&<span className="score-record">{team.record}</span>}<strong>{team.nickname}</strong></span>
-  {hasScore&&<b>{team.score}</b>}
+  <span className="score-team-name"><span className="score-record">{hasScore?team.score:team.record??'—'}</span><strong>{team.nickname}</strong></span>
  </span>;
 }
 function winnerCode(game) {
@@ -52,13 +51,12 @@ function MatchCard({game,onOpen}) {
   : [tipLabel(game.time)+' PHT',status(game),...[game.away,game.home].filter(t=>t.record).map(t=>t.nickname+' '+t.record)];
  return <article className="match-card scoreboard-card">
   <button className="score-open" onClick={onOpen} aria-label={'View '+game.away.nickname+' at '+game.home.nickname+' matchup. '+accessibleDetails.join(', ')}>
-   <span className="score-meta"><span className={'status '+game.status}><i/>{status(game)}</span><span>{tipLabel(game.time)} <small>PHT</small></span></span>
    <span className="score-teams"><ScoreTeam team={game.away} winner={winner===game.away.code}/><ScoreTeam team={game.home} winner={winner===game.home.code}/></span>
-   <span className={'score-action'+(team||player?' has-preview':'')}>
-    {team&&<span><b><span className="forecast-team-name">{team.name}</span><span className="forecast-team-code">{team.code}</span> {team.probability}%</b><small>Forecast</small></span>}
-    {player&&<span><b>{player.estimates.pts.low}–{player.estimates.pts.high} pts</b><small>{player.name}</small></span>}
-    {!team&&!player&&<b>Matchup details</b>}
-    <Glyph name="right"/>
+   <span className="score-meta">
+    <b className={game.status==='live'?'live-score':undefined}>{game.status==='scheduled'?tipLabel(game.time):status(game)}</b>
+    {(game.status==='scheduled'&&status(game)==='Awaiting result')&&<span>Awaiting result</span>}
+    {team&&<span title="Team win probability">{team.code} {team.probability}%</span>}
+    {player&&<span title={player.name+' · Points projection'}>{player.estimates.pts.low}–{player.estimates.pts.high} pts</span>}
    </span>
   </button>
  </article>;
@@ -73,8 +71,8 @@ function GameStrip({games,active,onOpen}) {
  },[active]);
  return <nav ref={strip} className="game-strip" aria-label="Games on this date">
   {games.map(g=><button key={g.key} aria-current={g.key===active?'true':undefined} onClick={()=>onOpen(g.key)}>
+   <small>{g.status==='final'&&Number.isFinite(g.away.score)&&Number.isFinite(g.home.score)?g.away.score+'–'+g.home.score+' · Final':g.status==='scheduled'?tipLabel(g.time):status(g)}</small>
    <span><Logo team={g.away} small/>{g.away.code}<span className="strip-at">@</span>{g.home.code}<Logo team={g.home} small/></span>
-   <small>{g.status==='final'&&Number.isFinite(g.away.score)&&Number.isFinite(g.home.score)?'Final · '+g.away.score+'–'+g.home.score:status(g)+' · '+tipLabel(g.time)}</small>
   </button>)}
  </nav>;
 }
@@ -211,11 +209,12 @@ function PlayerProjection({game,player}) {
   {player.result!=='pending'&&<p className={player.result==='correct'?'good':'muted'}>{indicators[player.result]}{player.actual!==null&&player.actual!==undefined?' · '+player.actual+' points':''}</p>}
  </section>;
 }
-const statGroups={
- 'Box score':[['games','G','Games in sample'],['pts','PTS','Points'],['reb','REB','Rebounds'],['ast','AST','Assists'],['min','MIN','Minutes']],
- 'Defense & TO':[['stl','STL','Steals'],['blk','BLK','Blocks'],['to','TO','Turnovers']],
- 'Shooting':[['fg','FG%','Field goal percentage'],['threePct','3P%','Three-point percentage'],['threeMade','3PM','Three-pointers made'],['ft','FT%','Free throw percentage']],
-};
+const playerColumns=[
+ ['games','G','Games in sample'],['pts','PTS','Points'],['reb','REB','Rebounds'],['ast','AST','Assists'],
+ ['stl','STL','Steals'],['blk','BLK','Blocks'],['to','TO','Turnovers'],['min','MIN','Minutes'],
+ ['fg','FG%','Field goal percentage'],['threePct','3FG%','Three-point percentage'],
+ ['threeMade','3PM','Three-pointers made'],['ft','FT%','Free throw percentage']
+];
 const rosterValue=(player,key)=>key==='games'?player.logs.length:player[key]??player.advanced?.[key]??null;
 
 function PlayerPhoto({id,name}) {
@@ -236,56 +235,64 @@ function AvailabilityReport({items,available,time,heading='Player availability'}
   <ReportTime time={time}/>
  </section>;
 }
-function PlayerStats({game}) {
+function PlayerIdentity({player,report}) {
+ const position=[player.pos,player.jersey?'#'+player.jersey:null].filter(Boolean).join(' · ');
+ return <span className="roster-identity">
+  <span>{player.name}</span> <AvailabilityBadge report={report}/>
+  {position&&<small> · {position}</small>}
+ </span>;
+}
+function PlayerStats({game,team}) {
  const [metric,setMetric]=useState('pts');
  const [sort,setSort]=useState('pts');
- const [group,setGroup]=useState('Box score');
- const [filter,setFilter]=useState('all');
  const [view,setView]=useState('Stats');
  const [selected,setSelected]=useState(null);
  const [threshold,setThreshold]=useState('');
  const key='courtvision:milestone:'+game.key;
  useEffect(()=>{try{setThreshold(localStorage.getItem(key)??'');}catch{}},[key]);
- const teamOptions=[game.away,game.home];
  const report=game.analysis.injuries;
  const reportedById=new Map((report??[]).map(item=>[String(item.id),item]));
- const activeTeam=teamOptions.find(team=>team.code===filter);
- const shownReports=(report??[]).filter(item=>!activeTeam||item.team?.toLowerCase()===activeTeam.name.toLowerCase()||
-   game.analysis.players.some(player=>player.team===filter&&String(player.id)===String(item.id)));
- const list=game.analysis.players.filter(p=>filter==='all'||p.team===filter)
+ const list=game.analysis.players.filter(p=>p.team===team.code)
   .sort((a,b)=>(rosterValue(b,sort)??-Infinity)-(rosterValue(a,sort)??-Infinity)||b.min-a.min);
+ const statsIds=new Set(list.map(player=>String(player.id)));
+ const shownReports=(report??[]).filter(item=>item.team?.toLowerCase()===team.name.toLowerCase()||statsIds.has(String(item.id)));
+ const roster=[...list,...shownReports.filter(item=>!statsIds.has(String(item.id)))]
+  .sort((a,b)=>a.name.localeCompare(b.name));
  const limit=threshold!==''?Number(threshold):null;
- const columns=statGroups[group];
  return <section className="player-directory" aria-labelledby="player-directory-title">
-  <div className="section-top directory-header"><h2 id="player-directory-title">Player stats</h2><span className="section-label">Recent box scores</span></div>
-  <div className="directory-controls">
-   <div className="directory-toggle" role="group" aria-label="Team filter"><button aria-pressed={filter==='all'} onClick={()=>setFilter('all')}>Both teams</button>{teamOptions.map(t=><button key={t.code} aria-pressed={filter===t.code} onClick={()=>setFilter(t.code)}><Logo team={t} small/>{t.code}</button>)}</div>
-   <div className="directory-toggle" role="group" aria-label="Player view">{['Stats','Availability'].map(item=><button key={item} aria-pressed={view===item} onClick={()=>setView(item)}>{item}</button>)}</div>
+  <h2 className="sr-only" id="player-directory-title">{team.nickname} player stats</h2>
+  <div className="directory-toggle" role="group" aria-label="Player view">
+   {['Stats','Roster'].map(item=><button key={item} aria-pressed={view===item} onClick={()=>setView(item)}>{item}</button>)}
   </div>
-  {view==='Availability'?<AvailabilityReport items={shownReports} available={report!==null} time={game.analysis.injuryAt}/>:<>
-   <div className="stat-toolbar"><div className="directory-toggle" role="group" aria-label="Stat category">{Object.keys(statGroups).map(item=><button key={item} aria-pressed={group===item} onClick={()=>{setGroup(item);setSort(item==='Box score'?'pts':statGroups[item][0][0]);}}>{item}</button>)}</div></div>
-   {report?.length>0&&<div className="availability-key" aria-hidden="true"><span><AvailabilityBadge report={{status:'Out'}}/> Out</span><span><AvailabilityBadge report={{status:'Probable'}}/> Probable</span><span><AvailabilityBadge report={{status:'Questionable'}}/> Questionable</span></div>}
-   <p className="help directory-notice">{report===null?'Availability report unavailable for this matchup.':'A player without a badge has no listed status.'} Averages cover the recent games shown in G.</p>
-   {list.length?<table className="roster-table">
-    <thead><tr><th scope="col">Player</th>{columns.map(([id,short,label])=><th scope="col" key={id} aria-sort={sort===id?'descending':undefined}><button title={label} aria-pressed={sort===id} onClick={()=>setSort(id)}>{short}</button></th>)}</tr></thead>
-    <tbody>{list.map(player=>{
+  {view==='Roster'?<>
+   <ul className="recent-roster">{roster.map(player=>{
+    const listed=reportedById.get(String(player.id));
+    return <li key={player.id}><PlayerPhoto id={player.id} name={player.name}/><div><PlayerIdentity player={player} report={listed}/><span className="roster-detail">{[playerAvailability(listed)?.label,listed?.reason].filter(Boolean).join(' · ')||'No listed status'}</span></div></li>;
+   })}</ul>
+   <p className="help">Players from recent box scores and the matchup report.</p>
+  </>:<>
+   {list.length?<div className="roster-scroll" tabIndex={0} aria-label="Player stat columns, scroll for more">
+    <div className="roster-table" role="table" aria-label={team.nickname+' recent player stats'} style={{'--column-count':playerColumns.length}}>
+     <div className="roster-header" role="row"><span className="roster-lane" aria-hidden="true"/>{playerColumns.map(([id,short,label],index)=><div role="columnheader" key={id} aria-sort={sort===id?'descending':undefined} style={{gridColumn:index+2}}><button title={label} aria-pressed={sort===id} onClick={()=>setSort(id)}>{short}{sort===id&&<Glyph name="down"/>}</button></div>)}</div>
+     {list.map(player=>{
      const id=player.team+':'+player.id;
      const open=selected===id;
      return <Fragment key={id}>
-      <tr className="roster-row"><th scope="row"><button className="roster-player" aria-expanded={open} onClick={()=>setSelected(open?null:id)}>
-       <PlayerPhoto id={player.id} name={player.name}/>
-       <span className="roster-identity"><span className="player-with-badge"><span>{player.name}</span><AvailabilityBadge report={reportedById.get(String(player.id))}/></span><small>{[player.team,player.pos,player.jersey?'#'+player.jersey:null].filter(Boolean).join(' · ')}</small></span>
-      </button></th>
-      {columns.map(([stat])=>{const value=rosterValue(player,stat);return <td key={stat} className={sort===stat?'sorted-stat':undefined}>{Number.isFinite(value)?(stat==='games'?value:value.toFixed(1)):'—'}</td>;})}</tr>
-      {open&&<tr className="roster-chart"><td colSpan={columns.length+1}><div className="panel projection-chart"><div className="section-top"><h3>{player.name}</h3><select aria-label="Player statistic" value={metric} onChange={e=>setMetric(e.target.value)}>{Object.entries(historyMetrics).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select></div>
+      <div className="roster-row" role="row"><div className="roster-lane" aria-hidden="true"><PlayerPhoto id={player.id} name={player.name}/></div>
+       <div className="roster-player" role="rowheader"><button aria-expanded={open} onClick={()=>setSelected(open?null:id)}><PlayerIdentity player={player} report={reportedById.get(String(player.id))}/></button></div>
+       {playerColumns.map(([stat],index)=>{const value=rosterValue(player,stat);return <div role="cell" key={stat} style={{gridColumn:index+2}} className={'roster-metric'+(sort===stat?' sorted-stat':'')}>{Number.isFinite(value)?(stat==='games'?value:value.toFixed(1)):'—'}</div>;})}
+      </div>
+      {open&&<div className="roster-chart" role="row"><div className="panel projection-chart" role="cell" aria-colspan={playerColumns.length+1}><div className="section-top"><h3>{player.name}</h3><select aria-label="Player statistic" value={metric} onChange={e=>setMetric(e.target.value)}>{Object.entries(historyMetrics).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select></div>
        <label className="milestone">Chart milestone <input type="number" min="0" max="150" step="any" value={threshold} placeholder="Optional" onChange={e=>{const v=e.target.value;if(v===''||Number(v)>=0&&Number(v)<=150){setThreshold(v);try{localStorage.setItem(key,v);}catch{}}}}/></label>
        <Chart player={player} metric={metric} milestone={limit}/>
-      </div></td></tr>}
+      </div></div>}
      </Fragment>;
-    })}</tbody>
-   </table>:<p className="empty">Verified player logs are unavailable for this selection. Check Availability for listed players.</p>}
-   <ReportTime time={game.analysis.injuryAt}/>
+    })}
+    </div>
+   </div>:<p className="empty">Verified player logs are unavailable for this team.</p>}
+   <p className="help directory-notice">Recent games shown in G · Scroll for shooting stats<br/>{report===null?'Availability report unavailable.':'A player without a badge has no listed status.'}</p>
   </>}
+  <ReportTime time={game.analysis.injuryAt}/>
  </section>;
 }
 function TeamStats({game}) {
@@ -296,19 +303,30 @@ function TeamStats({game}) {
   {form.results.map(g=><div className="form-row" key={g.id}><span>{fmt(dateKey(g.time),{month:'short',day:'numeric'})} · {g.opponent}</span><b className={g.score>g.allowed?'good':'bad'}>{g.score>g.allowed?'W':'L'} {g.score}–{g.allowed}</b></div>)}</>:<p className="help">Recent final scores are unavailable.</p>}</section>)}</div>
  <section className="panel stat-panel"><h3>Head to head</h3>{h2h.length?h2h.map(g=><div className="form-row" key={g.id}><span>{longDate(dateKey(g.time))}</span><b>{home.code} {g.score}–{g.allowed} {away.code}</b></div>):<p className="help">No verified head-to-head games in the available history.</p>}</section></>;
 }
-function Detail({game,games,onOpen,onClose}) {
- const [tab,setTab]=useState('Game');
+function MatchSide({team}) {
+ return <div className="match-side"><Logo team={team}/><span><b>{Number.isFinite(team.score)?team.score:team.record??'—'}</b><small>{team.nickname}</small></span></div>;
+}
+function Detail({game,games,activeTab,onTab,onOpen,onClose}) {
  const {team,player}=game.analysis;
+ const selectedTeam=[game.away,game.home].find(side=>side.code===activeTab);
+ const tab=selectedTeam?.code??(activeTab==='feed'?'feed':'game');
+ const matchTabs=[['feed','Feed'],['game','Game'],[game.away.code,game.away.code],[game.home.code,game.home.code]];
+ const startTime=tipLabel(game.time);
+ const startDate=fmt(dateKey(game.time),{month:'short',day:'numeric',year:'numeric'});
  return <section className="detail-view">
- <div className="detail-navigation"><button className="back-button" onClick={onClose}><Glyph name="left"/> Scoreboard</button><span>{longDate(dateKey(game.time))} · PHT</span></div>
- <GameStrip games={games} active={game.key} onOpen={onOpen}/>
- <div className="panel detail-head"><TeamRow team={game.away}/><div><div className="section-label">{status(game)}</div><h2>{Number.isFinite(game.away.score)&&Number.isFinite(game.home.score)?game.away.score+' – '+game.home.score:tipLabel(game.time)+' PHT'}</h2><p>{game.venue??'NBA matchup'}</p></div><TeamRow team={game.home}/></div>
- <div className="tabs">{['Game','Team stats','Player stats'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
- {tab==='Game'&&<div className="detail-panels game-analysis"><section className="panel stat-panel"><div className="section-label">Team forecast</div><h2>{team?team.name+' · '+team.probability+'%':'Forecast unavailable'}</h2>{team?<><ul>{team.why.map(x=><li key={x}>{x}</li>)}</ul><p className="help">Estimated probability from the team model. Lineup changes can shift the matchup.</p>{team.result!=='pending'&&<p className={team.result==='correct'?'good':'bad'}>{indicators[team.result]} · Winner {team.actual??'unavailable'}</p>}</>:<p className="help">A forecast requires five verified recent games per team and a pre-tipoff snapshot.</p>}</section>
+ <div className="match-navigation"><button className="back-button" onClick={onClose} aria-label="Back to scoreboard"><Glyph name="left"/></button>
+ <GameStrip games={games} active={game.key} onOpen={onOpen}/></div>
+ <div className="detail-head"><MatchSide team={game.away}/><div className="match-start">
+  <h2>{game.status==='scheduled'&&status(game)==='Scheduled'?startTime:status(game)}</h2>
+  <time dateTime={game.time}>{startDate}</time><small>{game.status!=='scheduled'?startTime+' PHT':'PHT'}</small>
+ </div><MatchSide team={game.home}/></div>
+ <div className="tabs match-tabs" role="group" aria-label="Matchup tabs">{matchTabs.map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>onTab(id)}>{label}</button>)}</div>
+ {tab==='feed'&&<section className="match-feed"><h2>Matchup updates</h2><p className="help">{status(game)} · {game.venue??'NBA matchup'} · {startTime} PHT</p><AvailabilityReport items={game.analysis.injuries??[]} available={game.analysis.injuries!==null} time={game.analysis.injuryAt}/></section>}
+ {tab==='game'&&<><div className="detail-panels game-analysis"><section className="panel stat-panel"><div className="section-label">Team forecast</div><h2>{team?team.name+' · '+team.probability+'%':'Forecast unavailable'}</h2>{team?<><ul>{team.why.map(x=><li key={x}>{x}</li>)}</ul><p className="help">Estimated probability from the team model. Lineup changes can shift the matchup.</p>{team.result!=='pending'&&<p className={team.result==='correct'?'good':'bad'}>{indicators[team.result]} · Winner {team.actual??'unavailable'}</p>}</>:<p className="help">A forecast requires five verified recent games per team and a pre-tipoff snapshot.</p>}</section>
  <PlayerProjection game={game} player={player}/>
- <AvailabilityReport items={game.analysis.injuries??[]} available={game.analysis.injuries!==null} time={game.analysis.injuryAt}/></div>}
- {tab==='Team stats'&&<TeamStats game={game}/>}
- {tab==='Player stats'&&<PlayerStats game={game}/>}
+ <AvailabilityReport items={game.analysis.injuries??[]} available={game.analysis.injuries!==null} time={game.analysis.injuryAt}/></div>
+ <details className="history-disclosure matchup-team-form"><summary>Team stats</summary><TeamStats game={game}/></details></>}
+ {selectedTeam&&<PlayerStats key={selectedTeam.code} game={game} team={selectedTeam}/>}
  <div className="sources"><a href={game.url} target="_blank" rel="noreferrer">{game.source} <Glyph name="external"/></a><a href="https://official.nba.com/nba-injury-report-2026-27-season/" target="_blank" rel="noreferrer">Official injury reports <Glyph name="external"/></a>{game.lockedAt&&<span>Forecast recorded {tipLabel(game.lockedAt)} PHT on {fmt(dateKey(game.lockedAt),{month:'short',day:'numeric'})}</span>}</div>
  </section>;
 }
@@ -348,9 +366,10 @@ function Settings({data,prefs,setPrefs,install,installable,message,setMessage}) 
  </section><section className="panel stat-panel"><div className="section-label">Home screen</div><h2>Install Courtvision</h2><p>Open saved schedules and analyses from your home screen. Previously viewed data remains available offline.</p><button className="primary" onClick={install}>{installable?'Install app':'Show install instructions'}</button></section></div>;
 }
 
-export default function Dashboard({initial,initialView,initialGame}) {
+export default function Dashboard({initial,initialView,initialGame,initialTab}) {
  const [data,setData]=useState(initial), [date,setDate]=useState(initial.date), [view,setView]=useState(['calendar','settings'].includes(initialView)?initialView:'schedule');
  const [gameKey,setGameKey]=useState(typeof initialGame==='string'?initialGame:null);
+ const [gameTab,setGameTab]=useState(initialTab??'game');
  const [gameFilter,setGameFilter]=useState('all');
  const [offline,setOffline]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [prefs,setPrefs]=useState(basePrefs),[prompt,setPrompt]=useState(null),[notice,setNotice]=useState(''),[installHelp,setInstallHelp]=useState(false);
@@ -362,10 +381,11 @@ export default function Dashboard({initial,initialView,initialGame}) {
   const start=date<defaultStart||date>shift(defaultStart,6)?shift(date,-2):defaultStart;
   return Array.from({length:7},(_,i)=>shift(start,i));
  },[date,data.today]);
- const updateAddress=(nextDate,nextView,nextGame)=>{
+ const updateAddress=(nextDate,nextView,nextGame,nextTab)=>{
    const params=new URLSearchParams({date:nextDate});
    if(nextView!=='schedule')params.set('view',nextView);
    if(nextGame)params.set('game',nextGame);
+   if(nextGame&&nextTab!=='game')params.set('tab',nextTab);
    window.history.replaceState(null,'','/?'+params.toString());
  };
  async function readDate(nextDate){
@@ -383,9 +403,9 @@ export default function Dashboard({initial,initialView,initialGame}) {
     setError('This date is unavailable offline or the schedule could not be loaded.');
    }
  }
- function choose(nextDate,nextView=view,nextGame=null){
+ function choose(nextDate,nextView=view,nextGame=null,nextTab='game'){
   if(nextDate!==date)setGameFilter('all');
-  setDate(nextDate);setView(nextView);setGameKey(nextGame);updateAddress(nextDate,nextView,nextGame);
+  setDate(nextDate);setView(nextView);setGameKey(nextGame);setGameTab(nextTab);updateAddress(nextDate,nextView,nextGame,nextTab);
   if(nextDate!==data.date)readDate(nextDate);
  }
  async function refresh(target=date, user=false) {
@@ -411,6 +431,7 @@ export default function Dashboard({initial,initialView,initialGame}) {
    }
    if(['calendar','settings'].includes(params.get('view')))setView(params.get('view'));
    if(params.has('game'))setGameKey(params.get('game'));
+   if(params.has('tab'))setGameTab(params.get('tab'));
    const online=()=>{setOffline(false);readDate(location.search?new URLSearchParams(location.search).get('date')??initial.date:initial.date);};
    const disconnected=()=>setOffline(true);
    const capture=(e)=>{e.preventDefault();setPrompt(e);};
@@ -444,33 +465,38 @@ export default function Dashboard({initial,initialView,initialGame}) {
    .sort((a,b)=>Date.parse(b.game.time)-Date.parse(a.game.time)).slice(0,4);
  const nav=[['schedule','Scores'],['calendar','Calendar'],['settings','Settings']];
  const open=(key)=>choose(date,'schedule',key);
- return <>
- <header className="header"><div className="header-inner"><button className="brand" onClick={()=>choose(date,'schedule')}><img src="/icon-192.png" alt=""/><span>Courtvision</span></button>
-  <nav className="desktop-nav" aria-label="Main navigation">{nav.map(([key,label])=><button key={key} aria-current={view===key?'page':undefined} onClick={()=>choose(date,key)}><Glyph name={key}/>{label}</button>)}</nav>
+ const matchupOpen=view==='schedule'&&Boolean(game);
+ return <div className={'app-shell'+(matchupOpen?' matchup-open':'')}>
+ <header className="header"><div className="header-inner"><button className="brand" aria-label="Courtvision scores" onClick={()=>choose(date,'schedule')}><img src="/icon-192.png" alt=""/><span>Courtvision</span></button>
+  <nav className="desktop-nav" aria-label="Main navigation">{nav.map(([key,label])=><button key={key} title={label} aria-label={label} aria-current={view===key?'page':undefined} onClick={()=>choose(date,key)}><Glyph name={key}/></button>)}</nav>
   <div className="header-actions"><span className={'feed-pill '+(data.active&&!offline?'live-pill':'')}><i/>{offline?'Offline':data.previewMode?'Saved preview':data.active?'Live feed':data.updatedAt?'Saved data':'Data unavailable'}</span><button className="icon-button notification" aria-label="Notification settings" onClick={()=>choose(date,'settings')}><Glyph name="bell"/></button></div>
  </div></header>
  <main className="main">
  {view==='schedule'&&!game&&<>
-  <section className="scoreboard-head"><h1>NBA scoreboard</h1><div className="scoreboard-time"><Glyph name="clock"/> Philippine time</div></section>
-  <div className="date-toolbar"><DateStrip dates={dates} date={date} today={data.today} onDay={d=>choose(d,'schedule')}/>
+  <section className="scoreboard-head"><h1>NBA</h1><div className="scoreboard-time">Philippine time</div></section>
+  <div className="date-toolbar"><button className="date-calendar icon-button" aria-label="Open results calendar" onClick={()=>choose(date,'calendar')}><Glyph name="calendar"/></button><DateStrip dates={dates} date={date} today={data.today} onDay={d=>choose(d,'schedule')}/>
   <div className="date-actions"><button className="icon-button" aria-label="Previous day" onClick={()=>choose(shift(date,-1),'schedule')}><Glyph name="left"/></button><button className="icon-button" aria-label="Next day" onClick={()=>choose(shift(date,1),'schedule')}><Glyph name="right"/></button></div></div>
   <div className="dashboard-grid"><section aria-labelledby="matchups-heading">
-   <div className="section-top slate-title"><div><h2 id="matchups-heading">{longDate(date)}</h2><p>{games.length} {games.length===1?'game':'games'}{gamesByStatus.live?.length?' · '+gamesByStatus.live.length+' live':''}</p></div>{!data.previewMode&&<button className="text-button" disabled={busy||offline} onClick={()=>refresh(date,true)}><Glyph name="refresh"/>{busy?'Updating…':'Refresh'}</button>}</div>
-   {games.length>0&&<div className="score-filters" role="group" aria-label="Filter games by status">{gameFilters.map(([value,label])=><button key={value} aria-pressed={gameFilter===value} onClick={()=>setGameFilter(value)}>{label}<span>{value==='all'?games.length:gamesByStatus[value]?.length??0}</span></button>)}</div>}
+   <div className="section-top slate-title"><h2 id="matchups-heading">Games <span className="sr-only">on {longDate(date)}</span></h2><a className="standings-link" href="https://www.nba.com/standings" target="_blank" rel="noreferrer">Standings <Glyph name="right"/></a></div>
    {error&&<p className="help" role="status">{error}</p>}
-   <div className="match-grid scoreboard-grid">{visibleGames.map(g=><MatchCard key={g.key} game={g} onOpen={()=>open(g.key)}/>)}</div>
+   {visibleGames.length>0&&<div className="match-grid scoreboard-grid" style={{'--mobile-game-rows':Math.min(4,Math.ceil(visibleGames.length/2))}}>{visibleGames.map(g=><MatchCard key={g.key} game={g} onOpen={()=>open(g.key)}/>)}</div>}
    {games.length>0&&!visibleGames.length&&<div className="panel empty" role="status">No {gameFilter==='final'?'final':gameFilter} games on this date.</div>}
    {!games.length&&!error&&<div className="panel empty">{data.date!==date?'Loading matchups…':data.verified?'No NBA games scheduled in Philippine time.':'The schedule is unavailable for this date.'}</div>}
+   <div className="slate-tools"><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">NBA & ESPN data <Glyph name="verified"/></a>{!data.previewMode&&<button className="text-button" disabled={busy||offline} onClick={()=>refresh(date,true)}><Glyph name="refresh"/>{busy?'Updating…':'Refresh'}</button>}</div>
+   {games.length>0&&<div className="score-filters" role="group" aria-label="Filter games by status">{gameFilters.map(([value,label])=><button key={value} aria-pressed={gameFilter===value} onClick={()=>setGameFilter(value)}>{label}<span>{value==='all'?games.length:gamesByStatus[value]?.length??0}</span></button>)}</div>}
   </section><aside className="sidebar"><Tracker entries={data.entries} date={date} onCalendar={()=>choose(date,'calendar')}/>
   <section className="panel source-panel"><h3>Data & forecasts</h3><div><span>Team forecasts</span><b>{hasTeam}/{games.length}</b></div><div><span>Player projections</span><b>{hasPlayer}/{games.length}</b></div><div><span>Last update</span><b>{data.updatedAt?fmt(dateKey(data.updatedAt),{month:'short',day:'numeric'})+' · '+tipLabel(data.updatedAt):'Unavailable'}</b></div><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">NBA official schedule <Glyph name="external"/></a></section>
   {recent.length>0&&<section className="panel selected-results"><h3>Recent results</h3>{recent.map(e=><button className="result-row" key={e.key} onClick={()=>choose(e.date,'schedule',e.key)}><span><strong>{e.game.away.code} @ {e.game.home.code}</strong><small>{e.team?'Team '+indicators[e.team.result]:'Team unavailable'} · {e.player?'Player '+indicators[e.player.result]:'Player unavailable'}</small></span><Glyph name="right"/></button>)}</section>}
   </aside></div>
  </>}
- {view==='schedule'&&game&&<Detail key={game.key} game={game} games={games} onOpen={open} onClose={()=>choose(date,'schedule')}/>}
+ {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,'schedule',game.key,tab)} onOpen={open} onClose={()=>choose(date,'schedule')}/>}
  {view==='calendar'&&<><div className="page-title"><h1>Results calendar</h1><p>Final results by Philippine game date</p></div><Calendar date={date} entries={data.entries} onDay={(d)=>choose(d,'calendar')} onOpen={open}/></>}
  {view==='settings'&&<><div className="page-title"><h1>Settings</h1></div><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice}/></>}
  {installHelp&&<div className="panel install-help"><h3>Install from your browser</h3><p>On iPhone or iPad, open this site in Safari and use Share → Add to Home Screen. In supported desktop and Android browsers, look for Install in the address bar or browser menu.</p><button onClick={()=>setInstallHelp(false)}>Close</button></div>}
  </main><footer className="footer"><span>Courtvision</span><span>Philippine time · UTC+8</span></footer>
- <nav className="mobile-nav" aria-label="Mobile navigation">{nav.map(([key,label])=><button key={key} aria-current={view===key?'page':undefined} onClick={()=>choose(date,key)}><Glyph name={key}/>{label}</button>)}</nav>
- </>;
+ <nav className="mobile-nav" aria-label="Mobile navigation">{matchupOpen?<>
+  <button aria-label="Matchup feed" aria-current={gameTab==='feed'?'page':undefined} onClick={()=>choose(date,'schedule',game.key,'feed')}><Glyph name="feed"/></button>
+  <button aria-label="Settings" onClick={()=>choose(date,'settings')}><Glyph name="settings"/></button>
+ </>:nav.map(([key,label])=><button key={key} aria-label={label} title={label} aria-current={view===key?'page':undefined} onClick={()=>choose(date,key)}><Glyph name={key}/></button>)}</nav>
+ </div>;
 }
