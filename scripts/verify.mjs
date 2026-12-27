@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import snapshot from '../lib/snapshot.json' with {type:'json'};
 import { dateKey, nextSlateChange, slateDate, tipLabel, summary } from '../lib/shared.mjs';
-import { analyze, settle, summarizeAdvanced } from '../lib/analysis.mjs';
+import { analyze, hitsStatLine, settle, summarizeAdvanced } from '../lib/analysis.mjs';
 import { board, sync } from '../lib/board.mjs';
-import { playerAvailability } from '../lib/player-availability.mjs';
+import { canProjectPlayer, playerAvailability } from '../lib/player-availability.mjs';
 
 test('NBA Christmas games appear as December 26 in Manila',()=>{
   const slate=snapshot.days['20261225'];
@@ -31,7 +31,29 @@ test('forecasting uses pregame evidence for all five Christmas matchups',()=>{
     assert.ok(a.home.results.every(g=>Date.parse(g.time)<Date.parse(game.time)));
     assert.ok(a.player.logs.every(g=>Date.parse(g.time)<Date.parse(game.time)));
     assert.ok(!a.injuries?.some(p=>p.id===a.player.id && p.out));
+    const {stat,logs}=a.player;
+    assert.ok(['pts','reb','ast'].includes(stat.metric));
+    assert.ok(['over','under'].includes(stat.direction));
+    assert.equal(stat.line%1,.5);
+    assert.equal(stat.hits,logs.filter(g=>hitsStatLine(g[stat.metric],stat)).length);
+    assert.ok(canProjectPlayer(a.player.id,a.injuries));
   }
+});
+
+test('player forecast requires a recent report and skips players with uncertain designations',()=>{
+  const game=snapshot.days['20261225'][0];
+  const games=Object.values(snapshot.days).flat();
+  const preview=snapshot.previews[game.id];
+  const forecast=(report)=>analyze(game,games,snapshot.boxes,report).player;
+  const picked=forecast(preview);
+  const reported=(status)=>({...preview,injuries:[...(preview.injuries??[]).filter(p=>String(p.id)!==String(picked.id)),{id:picked.id,status}]});
+  for(const status of ['Out','OFS','Questionable','Doubtful','GTD','DTD','Unknown']){
+    assert.notEqual(forecast(reported(status))?.id,picked.id);
+  }
+  assert.equal(forecast(reported('Probable')).id,picked.id);
+  assert.equal(forecast(reported('Available')).id,picked.id);
+  assert.equal(forecast({...preview,injuries:null}),null);
+  assert.equal(forecast({...preview,at:new Date(Date.parse(game.time)-37*3600000).toISOString()}),null);
 });
 
 test('the calendar scores completed winners and a player points range independently',()=>{
@@ -45,6 +67,20 @@ test('the calendar scores completed winners and a player points range independen
   const absent={player:{...entry.player,result:'pending'}};
   settle(absent,game,[{id:'b',team:'SAS',pts:10}]);
   assert.equal(summary([absent],'player').total,0);
+});
+
+test('the calendar grades the selected stat in the selected direction',()=>{
+  const game={status:'final'};
+  const player={id:'1',team:'SAS',result:'pending'};
+  const under={player:{...player,stat:{metric:'ast',line:5.5,direction:'under'}}};
+  const over={player:{...player,stat:{metric:'reb',line:8.5,direction:'over'}}};
+  const final=[{id:1,team:'SAS',pts:27,ast:5,reb:8}];
+  settle(under,game,final);
+  settle(over,game,final);
+  assert.equal(under.player.actual,5);
+  assert.equal(under.player.result,'correct');
+  assert.equal(over.player.actual,8);
+  assert.equal(over.player.result,'incorrect');
 });
 
 test('the Vercel phone preview serves saved results without enabling writes or notifications',async()=>{
@@ -73,6 +109,9 @@ test('the Vercel phone preview serves saved results without enabling writes or n
     assert.ok(thunder.analysis.team&&thunder.analysis.player&&thunder.forecastUntracked);
     assert.equal(thunder.analysis.player.result,'pending');
     assert.notEqual(thunder.analysis.player.name,'Shai Gilgeous-Alexander');
+    assert.equal(december28.games.length,12);
+    assert.ok(december28.games.every(g=>g.analysis.player?.stat&&canProjectPlayer(g.analysis.player.id,g.analysis.injuries)));
+    assert.deepEqual(new Set(december28.games.map(g=>g.analysis.player.stat.direction)),new Set(['over','under']));
     const afterTip=await board('2026-12-28',new Date('2026-12-28T04:31:00+08:00'));
     assert.equal(afterTip.games.find(g=>g.key===thunder.key).analysis.player,null);
   } finally {

@@ -23,9 +23,9 @@ npm start
 ## How results are scored
 
 - The model uses recent form, season record, home court, rest, and available head-to-head results. Estimated offensive and defensive ratings use points per 100 estimated possessions when at least five complete recent box scores are available.
-- The player forecast uses recent minutes, verified appearances, and opponent history when available. The model excludes players listed as out in a recent matchup report. A player with a reported game-time decision may still be projected.
-- The calendar checks team winners and player points ranges separately. Five correct and finalized forecasts display as 5/5. Postponed games stay pending and canceled games or players who did not appear are excluded. Player chart milestones are personal chart markers with historical counts.
-- Forecasts are recorded before tipoff and cannot be generated retroactively. Probabilities are heuristic estimates. Player ranges summarize recent variation and may miss the result.
+- Each matchup gets one Over or Under forecast for points, rebounds, or assists when the data supports it. The model checks recent appearances, minutes, and opponent history. It requires a recent matchup availability report and allows players listed Available, listed Probable, or absent from the report. Probable and unlisted players still need lineup confirmation.
+- The calendar checks team winners and the selected player stat separately. Previously recorded points ranges retain their original scoring. Five correct and finalized forecasts display as 5/5. Postponed games stay pending and canceled games or players who did not appear are excluded.
+- Forecasts are recorded before tipoff and cannot be generated retroactively. Estimated chances use recent results with a small-sample adjustment.
 - The app reads the NBA schedule feed when reachable and uses ESPN schedule, box score, and matchup pages for additional data and results. A dated public-source snapshot covers the Christmas slate and nearby games when data providers are unavailable. ESPN page layouts and feed availability can change.
 
 ## Sync, storage and deployment

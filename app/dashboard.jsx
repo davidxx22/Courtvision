@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, House, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
 import { average, dateKey, dayLabel, nextSlateChange, shift, slateDate, tipLabel, summary, round, signed } from '../lib/shared.mjs';
-import { metrics } from '../lib/analysis.mjs';
+import { hitsStatLine, metrics } from '../lib/analysis.mjs';
 import { teamAssets } from '../lib/team-assets.mjs';
 import { playerAvailability } from '../lib/player-availability.mjs';
 import './scoreboard.css';
@@ -44,7 +44,6 @@ function winnerCode(game) {
  return game.away.score>game.home.score?game.away.code:game.home.code;
 }
 function MatchCard({game,onOpen}) {
- const {team,player}=game.analysis;
  const winner=winnerCode(game);
  const accessibleDetails=Number.isFinite(game.away.score)&&Number.isFinite(game.home.score)
   ? [status(game),game.away.nickname+' '+game.away.score,game.home.nickname+' '+game.home.score]
@@ -55,8 +54,6 @@ function MatchCard({game,onOpen}) {
    <span className="score-meta">
     <b className={game.status==='live'?'live-score':undefined}>{game.status==='scheduled'?tipLabel(game.time):status(game)}</b>
     {(game.status==='scheduled'&&status(game)==='Awaiting result')&&<span>Awaiting result</span>}
-    {team&&<span title="Team win probability">{team.code} {team.probability}%</span>}
-    {player&&<span title={player.name+' · Points projection'}>{player.estimates.pts.low}–{player.estimates.pts.high} pts</span>}
    </span>
   </button>
  </article>;
@@ -104,7 +101,7 @@ function Tracker({entries,date,onCalendar}) {
  return <section className="panel tracker">
   <h2>Forecast accuracy</h2>
   <div className="segmented">{periods.map(p=><button key={p} aria-pressed={p===period} onClick={()=>setPeriod(p)}>{p}</button>)}</div>
-  {[['Team winners',team],['Player ranges',player]].map(([label,x])=><div className="result-block" key={label}><div className="result-name"><span>{label}</span><strong>{roundRecord(x)}</strong></div><small>{x.total?x.correct+' correct · '+x.incorrect+' incorrect': 'No verified results'}{x.pending?' · '+x.pending+' pending':''}</small></div>)}
+  {[['Team winners',team],['Player forecasts',player]].map(([label,x])=><div className="result-block" key={label}><div className="result-name"><span>{label}</span><strong>{roundRecord(x)}</strong></div><small>{x.total?x.correct+' correct · '+x.incorrect+' incorrect': 'No verified results'}{x.pending?' · '+x.pending+' pending':''}</small></div>)}
   <button onClick={onCalendar} className="calendar-link"><Glyph name="calendar"/> Results calendar <Glyph name="right"/></button>
  </section>;
 }
@@ -122,7 +119,7 @@ function Calendar({date,entries,onDay,onOpen}) {
    const key=shift(first,i), list=entries.filter(e=>e.date===key), t=summary(list,'team'), p=summary(list,'player');
    const line=(label,short,x)=> (x.total||x.pending)? <span title={label+' '+(x.total?roundRecord(x):'pending')} className={x.total?(x.correct===x.total?'good':x.correct===0?'bad':'mixed'):'muted'}>{short} {x.total?roundRecord(x):'…'}{x.total&&x.pending?' ·':''}</span>:null;
    return <button className={'day-cell'+(key===date?' selected':'')} aria-pressed={key===date} key={key} onClick={()=>onDay(key)}><b>{i+1}</b>{line('Teams','T',t)}{line('Players','P',p)}</button>;
-  })}</div><div className="legend"><span>T · Team winners</span><span>P · Player points ranges</span><span>… · Pending</span></div>
+  })}</div><div className="legend"><span>T · Team winners</span><span>P · Player forecasts</span><span>… · Pending</span></div>
  </section><section className="panel selected-results"><h2>{longDate(date)}</h2>{!selections.length&&<p>No recorded forecasts for this date.</p>}{selections.map(e=><button className="result-row" key={e.key} onClick={()=>onOpen(e.key)}><span><strong>{e.game.away.code} @ {e.game.home.code}</strong><small>{e.team?'Team '+indicators[e.team.result]:'Team unavailable'} · {e.player?'Player '+indicators[e.player.result]:'Player unavailable'}</small></span><Glyph name="right"/></button>)}</section></div>;
 }
 
@@ -132,21 +129,23 @@ function historyValue(game, metric) {
  if(metric==='rebAst') return game.reb+game.ast;
  return game[metric];
 }
-function Chart({player,metric,milestone=null,range=null}) {
+function Chart({player,metric,milestone=null,range=null,stat=null}) {
  const name=historyMetrics[metric];
  const rows=[...player.logs].reverse().map(game=>{
   const value=historyValue(game,metric);
   const date=fmt(dateKey(game.time),{month:'numeric',day:'numeric'});
-  const match=range?value>=range.low&&value<=range.high:milestone!==null?value>=milestone:null;
+  const match=range?value>=range.low&&value<=range.high:stat?hitsStatLine(value,stat):milestone!==null?value>=milestone:null;
   return {game,value,date,match};
  });
  if(!rows.length) return <p className="help">No verified appearances for this chart.</p>;
  const averageValue=round(average(rows.map(row=>row.value)));
  const matches=rows.filter(row=>row.match).length;
- const hasBenchmark=range!==null||milestone!==null;
- const matchedLabel=range?'In range':'Reached';
- const outsideLabel=range?'Outside range':'Below milestone';
- const peak=Math.max(1,...rows.map(row=>row.value),range?.high??0,milestone??0);
+ const benchmark=stat?.line??milestone;
+ const hasBenchmark=range!==null||benchmark!==null;
+ const matchedLabel=range?'In range':stat?'Matched':'Reached';
+ const outsideLabel=range?'Outside range':stat?'Missed':'Below milestone';
+ const benchmarkLabel=range?'Projection '+range.low+'–'+range.high:stat?'Forecast line '+stat.line:'Chart milestone '+milestone;
+ const peak=Math.max(1,...rows.map(row=>row.value),range?.high??0,benchmark??0);
  const step=Math.ceil(peak*1.12/4);
  const limit=step*4;
  const scale=(value)=>100*value/limit+'%';
@@ -157,12 +156,12 @@ function Chart({player,metric,milestone=null,range=null}) {
    <div className="history-axis">{[4,3,2,1,0].map(tick=><span key={tick}>{tick*step}</span>)}</div>
    <div className="history-grid" style={{'--bar-count':rows.length}}>
     {range&&<div className="history-band" style={{bottom:scale(range.low),height:scale(range.high-range.low)}}/>}
-    {milestone!==null&&<div className="history-line" style={{bottom:scale(milestone)}}/>}
+    {benchmark!==null&&<div className="history-line" style={{bottom:scale(benchmark)}}/>}
     {rows.map(({game,value,match})=><div className="history-column" key={game.id}><div className={'history-bar '+(match===null?'':match?'within':'outside')} style={{height:scale(value)}}><b>{round(value)}</b></div></div>)}
    </div>
    <div className="history-dates" style={{'--bar-count':rows.length}}>{rows.map(({game,date})=><small key={game.id}>{date}<br/><strong>{game.opponent}</strong></small>)}</div>
   </div>
-  {hasBenchmark&&<div className="history-legend"><span><i className="within"/>{matchedLabel}</span><span><i className="outside"/>{outsideLabel}</span><span><i className={range?'band':'line'}/>{range?'Projection '+range.low+'–'+range.high:'Chart milestone '+milestone}</span></div>}
+  {hasBenchmark&&<div className="history-legend"><span><i className="within"/>{matchedLabel}</span><span><i className="outside"/>{outsideLabel}</span><span><i className={range?'band':'line'}/>{benchmarkLabel}</span></div>}
   <details className="history-disclosure"><summary>Game-by-game values</summary>
    <table><thead><tr><th>Date (PHT)</th><th>Opponent</th><th>Value</th>{hasBenchmark&&<th>Result</th>}</tr></thead>
    <tbody>{rows.map(({game,value,date,match})=><tr key={game.id}><td>{date}</td><td>{game.opponent}</td><td>{round(value)}</td>{hasBenchmark&&<td className={match?'good':'bad'}>{match?matchedLabel:outsideLabel}</td>}</tr>)}</tbody></table>
@@ -181,32 +180,33 @@ function ReportTime({time}) {
  return time?<p className="help">Checked {fmt(dateKey(time),{month:'short',day:'numeric'})} at {tipLabel(time)} PHT · ESPN</p>:null;
 }
 function PlayerProjection({game,player}) {
- const [metric,setMetric]=useState('pts');
- if(!player) return <section className="panel stat-panel"><div className="section-label">Player projection</div><h2>Projection unavailable</h2><p className="help">At least five recent verified appearances are needed to forecast a player’s performance.</p></section>;
- const range=player.estimates[metric];
+ if(!player) return <section className="panel stat-panel"><div className="section-label">Player projection</div><h2>Projection unavailable</h2><p className="help">A pregame forecast needs a recent availability report and at least five verified appearances from an eligible player.</p></section>;
+ const {stat}=player;
+ const metric=stat?.metric??'pts';
+ const statName=metrics[metric].toLowerCase();
+ const range=stat?null:player.estimates.pts;
+ const direction=stat?.direction==='under'?'Under':'Over';
  const opponent=player.team===game.home.code?game.away:game.home;
  const availability=game.analysis.injuries?.find(item=>String(item.id)===String(player.id));
  const listedStatus=playerAvailability(availability);
  return <section className="panel stat-panel player-projection">
   <div className="section-label">Player projection</div>
   <h2 className="player-with-badge">{player.name} <AvailabilityBadge report={availability}/></h2>
-  <div className="projection-headline">{range.low}–{range.high} {metrics[metric].toLowerCase()}</div>
+  <div className="projection-headline">{stat?direction+' '+stat.line:range.low+'–'+range.high} {statName}</div>
   <div className="projection-context">{game.away.code} at {game.home.code} · {tipLabel(game.time)} PHT</div>
-  {listedStatus?.tone==='out'&&player.result==='pending'&&<p className="projection-availability-note">{listedStatus.label} in the latest saved report. The recorded projection is shown for reference.</p>}
-  <p>{player.why}</p>
+  {stat?<p>{player.name} finished {direction.toLowerCase()} this line in {stat.hits} of their last {player.logs.length} verified appearances. They averaged {round(average(player.logs.map(g=>g[metric])))} {statName} in {player.min} minutes per game.</p>:<p>{player.why}</p>}
+  {stat&&<p className="help">{listedStatus?.mark==='P'?'Listed as Probable. Check the confirmed lineup closer to tipoff.':listedStatus?.mark==='A'?'Listed as Available in the matchup report.':listedStatus?listedStatus.label+' in the saved report.':'No injury designation in the checked report. Game participation is unconfirmed.'}</p>}
   <div className="projection-facts">
-   <span>{round(average(player.logs.map(g=>g[metric])))} recent {metrics[metric].toLowerCase()} / game</span>
-   <span>{player.min} min / game</span>
+   {stat?<span>{stat.probability}% estimated chance</span>:<span>{player.min} min / game</span>}
    <span>{player.vsCount?player.vsCount+' vs. '+opponent.code:'No recent games vs. '+opponent.code}</span>
   </div>
-  <div className="projection-metrics" aria-label="Projection statistic">{Object.keys(player.estimates).map(key=><button key={key} aria-pressed={metric===key} onClick={()=>setMetric(key)}>{metrics[key]}</button>)}</div>
-  <Chart player={player} metric={metric} range={range}/>
+  <Chart player={player} metric={metric} range={range} stat={stat}/>
   <details className="history-disclosure projection-disclosure"><summary>Full breakdown</summary>
-   <p>Projection center {range.center} {metrics[metric].toLowerCase()}. The range reflects variation across {player.logs.length} verified appearances and uses recent games against {opponent.nickname} when available.</p>
-   <p>The chart compares completed games with the displayed projection range. The calendar scores the points range.</p>
+   <p>Projection center {stat?.center??range.center} {statName}. {player.vsCount?player.vsCount+' recent '+(player.vsCount===1?'appearance':'appearances')+' against '+opponent.nickname+' informed the projection.':'Recent appearances supplied the projection.'}</p>
+   {stat?<p>Courtvision compares one benchmark per stat for each eligible player and picks the highest estimated chance. The estimate accounts for the small sample, and the calendar checks the selected {statName} line.</p>:<p>The calendar checks this recorded points range.</p>}
    {listedStatus&&<p>Availability report · {listedStatus.label}{availability.reason?' · '+availability.reason:''}.</p>}
   </details>
-  {player.result!=='pending'&&<p className={player.result==='correct'?'good':'muted'}>{indicators[player.result]}{player.actual!==null&&player.actual!==undefined?' · '+player.actual+' points':''}</p>}
+  {player.result!=='pending'&&<p className={player.result==='correct'?'good':'muted'}>{indicators[player.result]}{Number.isFinite(player.actual)?' · '+player.actual+' '+statName:''}</p>}
  </section>;
 }
 const playerColumns=[
@@ -488,19 +488,18 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  return <div className={'app-shell'+(matchupOpen?' matchup-open':'')}>
  <header className="header"><div className="header-inner"><button className="brand" aria-label="Courtvision scores" onClick={()=>chooseSlate()}><img src="/icon-192.png" alt=""/><span>Courtvision</span></button>
   <nav className="desktop-nav" aria-label="Main navigation">{nav.map(([key,label])=><button key={key} title={label} aria-label={label} aria-current={view===key?'page':undefined} onClick={()=>navigate(key)}><Glyph name={key}/></button>)}</nav>
-  <div className="header-actions"><span className={'feed-pill '+(data.active&&!offline?'live-pill':'')}><i/>{offline?'Offline':data.active?'Live feed':data.updatedAt?'Saved data':'Data unavailable'}</span><button className="icon-button notification" aria-label="Notification settings" onClick={()=>choose(date,'settings')}><Glyph name="bell"/></button></div>
+  <div className="header-actions">{offline&&<span className="offline-label">Offline</span>}<button className="icon-button notification" aria-label="Notification settings" onClick={()=>choose(date,'settings')}><Glyph name="bell"/></button></div>
  </div></header>
  <main className="main">
  {view==='schedule'&&!game&&<>
-  <section className="scoreboard-head"><h1>NBA</h1><div className="scoreboard-time">Philippine time</div></section>
-  <div className="date-toolbar"><button className="date-calendar icon-button" aria-label="Open results calendar" onClick={()=>choose(date,'calendar')}><Glyph name="calendar"/></button><DateStrip dates={dates} date={date} today={data.today} onDay={chooseSlate}/>
-  <div className="date-actions"><button className="icon-button" aria-label="Previous day" onClick={()=>chooseSlate(shift(date,-1))}><Glyph name="left"/></button><button className="icon-button" aria-label="Next day" onClick={()=>chooseSlate(shift(date,1))}><Glyph name="right"/></button></div></div>
+  <section className="scoreboard-head"><h1>NBA</h1></section>
+  <div className="date-toolbar"><button className="date-calendar icon-button" aria-label="Open results calendar" onClick={()=>choose(date,'calendar')}><Glyph name="calendar"/></button><DateStrip dates={dates} date={date} today={data.today} onDay={chooseSlate}/></div>
   <div className="dashboard-grid"><section aria-labelledby="matchups-heading">
    <div className="section-top slate-title"><h2 id="matchups-heading">Games <span className="sr-only">on {longDate(date)}</span></h2><a className="standings-link" href="https://www.nba.com/standings" target="_blank" rel="noreferrer">Standings <Glyph name="right"/></a></div>
    {error&&<p className="help" role="status">{error}</p>}
    {visibleGames.length>0&&<div className="match-grid scoreboard-grid" style={{'--mobile-game-rows':Math.min(4,Math.ceil(visibleGames.length/2))}}>{visibleGames.map(g=><MatchCard key={g.key} game={g} onOpen={()=>open(g.key)}/>)}</div>}
    {games.length>0&&!visibleGames.length&&<div className="panel empty" role="status">No {gameFilter==='final'?'final':gameFilter} games on this date.</div>}
-   {!games.length&&!error&&<div className="panel empty">{data.date!==date?'Loading matchups…':data.verified?'No NBA games scheduled in Philippine time.':'The schedule is unavailable for this date.'}</div>}
+   {!games.length&&!error&&<div className="panel empty">{data.date!==date?'Loading matchups…':data.verified?'No NBA games scheduled.':'The schedule is unavailable for this date.'}</div>}
    <div className="slate-tools"><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">NBA & ESPN data <Glyph name="verified"/></a>{!data.previewMode&&<button className="text-button" disabled={busy||offline} onClick={()=>refresh(date,true)}><Glyph name="refresh"/>{busy?'Updating…':'Refresh'}</button>}</div>
    {games.length>0&&<div className="score-filters" role="group" aria-label="Filter games by status">{gameFilters.map(([value,label])=><button key={value} aria-pressed={gameFilter===value} onClick={()=>setGameFilter(value)}>{label}<span>{value==='all'?games.length:gamesByStatus[value]?.length??0}</span></button>)}</div>}
   </section><aside className="sidebar"><Tracker entries={data.entries} date={date} onCalendar={()=>choose(date,'calendar')}/>
@@ -509,10 +508,10 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   </aside></div>
  </>}
  {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,'schedule',game.key,tab)} onOpen={open} onClose={()=>chooseSlate(followSlate?slateDate():date)}/>}
- {view==='calendar'&&<><div className="page-title"><h1>Results calendar</h1><p>Final results by Philippine game date</p></div><Calendar date={date} entries={data.entries} onDay={(d)=>choose(d,'calendar',null,'prediction',false)} onOpen={open}/></>}
+ {view==='calendar'&&<><div className="page-title"><h1>Results calendar</h1></div><Calendar date={date} entries={data.entries} onDay={(d)=>choose(d,'calendar',null,'prediction',false)} onOpen={open}/></>}
  {view==='settings'&&<><div className="page-title"><h1>Settings</h1></div><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice}/></>}
  {installHelp&&<div className="panel install-help"><h3>Install from your browser</h3><p>On iPhone or iPad, open this site in Safari and use Share → Add to Home Screen. In supported desktop and Android browsers, look for Install in the address bar or browser menu.</p><button onClick={()=>setInstallHelp(false)}>Close</button></div>}
- </main><footer className="footer"><span>Courtvision</span><span>Philippine time · UTC+8</span></footer>
+ </main><footer className="footer"><span>Courtvision</span></footer>
  <nav className="mobile-nav" aria-label="Mobile navigation">{nav.map(([key,label])=><button key={key} aria-label={label} title={label} aria-current={view===key?'page':undefined} onClick={()=>navigate(key)}><Glyph name={key}/></button>)}</nav>
  </div>;
 }

@@ -5,7 +5,6 @@
 .availability-badge.out { color:#fff; background:#ea2230; }
 .availability-badge.probable { color:#0b2316; background:#63c589; }
 .availability-badge.questionable { color:#251e0d; background:#eac45d; }
-.stat-panel .projection-availability-note { color:var(--bad); }
 .stat-panel .availability-list { list-style:none; padding:0; margin:8px 0 0; }
 .stat-panel .availability-list li + li { margin:0; }
 .availability-list li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding-block:8px; border-bottom:1px solid var(--line); }

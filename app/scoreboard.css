@@ -3,8 +3,7 @@
 
 .scoreboard-head { display:flex; justify-content:space-between; align-items:center; min-height:36px; padding:4px 0; }
 .scoreboard-head h1 { color:var(--green); font-size:24px; font-weight:800; letter-spacing:-.02em; }
-.scoreboard-time { color:var(--muted); white-space:nowrap; font-size:12px; }
-.date-toolbar { display:grid; grid-template-columns:36px minmax(0,1fr) auto; align-items:center; gap:8px; margin-bottom:16px; border-block:1px solid var(--line); }
+.date-toolbar { display:grid; grid-template-columns:36px minmax(0,1fr); align-items:center; gap:8px; margin-bottom:16px; border-block:1px solid var(--line); }
 .date-calendar.icon-button { background:transparent; border:0; color:var(--text); }
 .date-strip,.game-strip { position:relative; display:flex; overflow-x:auto; scrollbar-width:none; }
 .date-strip::-webkit-scrollbar,.game-strip::-webkit-scrollbar { display:none; }
@@ -15,8 +14,6 @@
 .date-strip strong { font-size:16px; font-weight:750; }
 .date-strip button[aria-current=date] { color:var(--text); }
 .date-strip button[aria-pressed=true] { color:var(--green); }
-.date-actions { display:flex; gap:2px; }
-.date-actions .icon-button { width:28px; height:36px; border:0; background:transparent; }
 .slate-title { margin:0 0 8px; min-height:30px; }
 .slate-title h2 { color:var(--secondary); font-size:20px; font-weight:750; }
 .standings-link { color:var(--green); display:inline-flex; align-items:center; gap:4px; font-size:16px; font-weight:700; }
@@ -88,7 +85,6 @@
  .app-shell .desktop-nav button { padding:0; justify-content:center; width:44px; height:44px; }
  .app-shell .desktop-nav .glyph,.app-shell .notification .glyph { width:21px; height:21px; }
  .app-shell .header-actions { margin-top:auto; }
- .app-shell .header-actions .feed-pill { display:none; }
  .app-shell .main,.app-shell .footer { margin-left:max(64px,calc((100% - 1256px) / 2)); width:min(calc(100% - 64px),1320px); }
 }
 @media (max-width:1050px) and (min-width:761px) {
@@ -105,11 +101,9 @@
  .app-shell .main,.app-shell .footer { padding-inline:16px; }
  .scoreboard-head { min-height:28px; }
  .scoreboard-head h1 { font-size:16px; }
- .date-toolbar { grid-template-columns:28px minmax(0,1fr) auto; gap:4px; margin-inline:-16px; padding:0 6px; }
+ .date-toolbar { grid-template-columns:28px minmax(0,1fr); gap:4px; margin-inline:-16px; padding:0 6px; }
  .date-calendar.icon-button { width:28px; }
  .date-strip button { min-width:57px; }
- .date-actions { gap:0; }
- .date-actions .icon-button { width:22px; }
  .match-grid.scoreboard-grid { grid-template-columns:none; grid-template-rows:repeat(var(--mobile-game-rows),minmax(96px,auto)); grid-auto-columns:minmax(218px,61%); grid-auto-flow:column; overflow-x:auto; scrollbar-width:none; overscroll-behavior-inline:contain; border-radius:8px; }
  .scoreboard-grid::-webkit-scrollbar { display:none; }
  .score-open { padding:6px 10px; }

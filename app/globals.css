@@ -57,9 +57,9 @@ img { display: block; max-width: 100%; }
 .desktop-nav button[aria-current], .mobile-nav button[aria-current] { color: var(--text); background: var(--raised); border-color: var(--line); }
 .desktop-nav button[aria-current] .glyph, .mobile-nav button[aria-current] .glyph { color: var(--green); }
 .icon-button { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--secondary); padding: 0; }
-.feed-pill { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; white-space: nowrap; }
-.feed-pill i, .status i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex: none; }
-.feed-pill.live-pill i, .status.live i { background: var(--green); }
+.offline-label { color: var(--muted); font-size: 12px; }
+.status i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex: none; }
+.status.live i { background: var(--green); }
 .main { padding-block: 24px 40px; min-height: 80vh; }
 .footer { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; padding-block: 0 24px; }
 .mobile-nav { display: none; }
@@ -148,9 +148,6 @@ img { display: block; max-width: 100%; }
 .projection-facts, .history-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .projection-facts { padding-block: 8px; margin-block: 12px; border-block: 1px solid var(--line); }
 .projection-facts span, .history-legend span { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.projection-metrics { display: flex; gap: 4px; margin-bottom: 8px; }
-.projection-metrics button { min-height: 36px; border: 1px solid var(--line); background: var(--panel-deep); border-radius: 8px; padding: 4px 8px; color: var(--secondary); font-size: 12px; font-weight: 500; }
-.projection-metrics button[aria-pressed=true] { background: var(--raised); color: var(--text); border-color: var(--muted); }
 .projection-chart { margin-block: 12px; }
 .projection-chart .section-top { flex-wrap: wrap; }
 .history-chart { min-width: 0; padding: 12px; margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-deep); }
