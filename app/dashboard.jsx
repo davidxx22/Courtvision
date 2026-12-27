@@ -7,6 +7,7 @@ import { hitsStatLine, metrics, rankPlayerMarkets } from '../lib/analysis.mjs';
 import { teamAssets } from '../lib/team-assets.mjs';
 import { playerAvailability } from '../lib/player-availability.mjs';
 import { oneXBetNbaUrl, parseEnteredMarkets, playerMarketExpiry } from '../lib/player-markets.mjs';
+import { screenshotMarketDraft } from '../lib/market-screenshot.mjs';
 import './scoreboard.css';
 import './player-stats.css';
 
@@ -182,17 +183,45 @@ function AvailabilityBadge({report}) {
 function ReportTime({time}) {
  return time?<p className="help">Checked {fmt(dateKey(time),{month:'short',day:'numeric'})} at {tipLabel(time)} PHT · ESPN</p>:null;
 }
+function ScreenshotMarketReview({screenshot,position,onChange,onRemove}){
+ const {file,recognized,stat,rows}=screenshot;
+ const [previewUrl,setPreviewUrl]=useState(null);
+ useEffect(()=>{
+  const url=URL.createObjectURL(file);
+  setPreviewUrl(url);
+  return ()=>URL.revokeObjectURL(url);
+ },[file]);
+ const lineCount=rows.split('\n').filter(row=>row.trim()).length;
+ const state=!recognized?'Couldn’t read image':lineCount===0?'No lines found':lineCount+' '+(lineCount===1?'line':'lines');
+ return <details className="history-disclosure market-screenshot">
+  <summary>Screenshot {position} · {state}</summary>
+  <div className="market-screenshot-review">
+   <p className="help">{file.name}</p>
+   {previewUrl&&<img src={previewUrl} alt={'Imported player markets from screenshot '+position}/>}
+   {recognized&&<label>Stat if the heading is cropped
+    <select value={stat} onChange={event=>onChange({stat:event.target.value})}>
+     <option value="">Auto-detect</option>
+     <option value="points">Points</option><option value="rebounds">Rebounds</option><option value="assists">Assists</option>
+    </select>
+   </label>}
+   <label>Market lines from screenshot {position}
+    <textarea value={rows} onChange={event=>onChange({rows:event.target.value})} maxLength={12000} rows={3}
+     placeholder="Player Name | rebounds | 8.5 | both" aria-describedby="matchup-markets-format"/>
+   </label>
+   <button type="button" className="text-button" onClick={onRemove}>Remove screenshot {position}</button>
+  </div>
+ </details>;
+}
 function PlayerProjection({game,player}) {
  const storageKey='courtvision:markets:'+game.key;
  const [manual,setManual]=useState(null);
  const [input,setInput]=useState('');
  const [error,setError]=useState('');
  const [now,setNow]=useState(null);
- const [screenshotStat,setScreenshotStat]=useState('');
- const [screenshotUrl,setScreenshotUrl]=useState(null);
+ const [screenshots,setScreenshots]=useState([]);
  const [reading,setReading]=useState(false);
  const [scanMessage,setScanMessage]=useState('');
- useEffect(()=>()=>{if(screenshotUrl)URL.revokeObjectURL(screenshotUrl);},[screenshotUrl]);
+ const editedManual=useRef(false);
  useEffect(()=>{
   try{
    const saved=JSON.parse(localStorage.getItem(storageKey));
@@ -219,41 +248,54 @@ function PlayerProjection({game,player}) {
   'No current 1xBet player lines are available for this matchup.';
  function applyLines(event){
   event.preventDefault();
-  const next=parseEnteredMarkets(input);
+  if(reading)return;
+  const allRows=[...screenshots.map(item=>item.rows),input].flatMap(value=>value.split(/\r?\n/).map(row=>row.trim()).filter(Boolean));
+  const combined=[...new Set(allRows)].join('\n');
+  const next=parseEnteredMarkets(combined);
   if(next.error){setError(next.error);return;}
   setManual(next);
   setNow(next.checkedAt);
   setError('');
-  try{localStorage.setItem(storageKey,JSON.stringify({input,checkedAt:next.checkedAt}));}catch{}
+  try{localStorage.setItem(storageKey,JSON.stringify({input:combined,checkedAt:next.checkedAt}));}catch{}
  }
- async function importScreenshot(event){
-  const file=event.currentTarget.files?.[0];
+ function updateScreenshot(index,changes){
+  setScreenshots(previous=>previous.map((item,position)=>{
+   if(position!==index)return item;
+   if(changes.stat!==undefined){
+    return {...item,stat:changes.stat,rows:screenshotMarketDraft(item.recognized,game.analysis.players.map(p=>p.name),changes.stat)};
+   }
+   return {...item,...changes};
+  }));
+ }
+ async function importScreenshots(event){
+  const selected=Array.from(event.currentTarget.files??[]);
   event.currentTarget.value='';
-  if(!file)return;
+  if(!selected.length)return;
   setError('');
   setScanMessage('');
-  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>12*1024*1024){
-   setError('Choose a PNG, JPEG, or WebP screenshot up to 12 MB.');
-   return;
+  if(selected.length>6){setError('Choose up to six screenshots at once.');return;}
+  const files=selected.filter(file=>['image/png','image/jpeg','image/webp'].includes(file.type)&&file.size<=12*1024*1024);
+  if(files.length!==selected.length){
+   setError('Some images were skipped. Choose PNG, JPEG, or WebP screenshots up to 12 MB each.');
   }
-  setScreenshotUrl(URL.createObjectURL(file));
+  if(!files.length)return;
+  if(!editedManual.current)setInput('');
+  setScreenshots([]);
   setReading(true);
   setScanMessage('Loading screenshot reader…');
+  let recognized=[];
   try{
-   const {readMarketScreenshot}=await import('../lib/read-market-screenshot.mjs');
-   const rows=await readMarketScreenshot(file,game.analysis.players.map(p=>p.name),screenshotStat,
-    percent=>setScanMessage('Reading screenshot… '+percent+'%'));
-   if(!rows.length){
-    setScanMessage('');
-    setError('No complete lines found. Try a crop with full player names, the stat heading, and the Over/Under numbers.');
-    return;
-   }
-   setInput(previous=>[...new Set([...previous.split(/\r?\n/).map(row=>row.trim()).filter(Boolean),...rows])].join('\n'));
-   setScanMessage(rows.length+' '+(rows.length===1?'line found':'lines found')+'. Check against the screenshot, then select Rank listed lines.');
+   const {readMarketScreenshots}=await import('../lib/read-market-screenshot.mjs');
+   recognized=await readMarketScreenshots(files,(index,percent)=>
+    setScanMessage('Reading screenshot '+(index+1)+' of '+files.length+'… '+percent+'%'));
+   setScanMessage('Review each screenshot, then select Rank listed lines to compare them together.');
   }catch{
    setScanMessage('');
-   setError('Couldn’t read this screenshot. Try a clearer image or enter the lines below.');
+   setError('The screenshot reader couldn’t start. You can try again or enter the lines below.');
   }finally{
+   const names=game.analysis.players.map(p=>p.name);
+   setScreenshots(files.map((file,index)=>({id:index,file,recognized:recognized[index],stat:'',
+    rows:screenshotMarketDraft(recognized[index],names)})));
    setReading(false);
   }
  }
@@ -262,27 +304,19 @@ function PlayerProjection({game,player}) {
   {selection?<PlayerForecast game={game} player={selection}/>:<><h2>Projection unavailable</h2><p className="help">{explanation}</p></>}
   {upcoming&&!automatic&&<details className="history-disclosure market-entry">
    <summary>Import or enter 1xBet lines</summary>
-   <p className="help">Use a screenshot of this game’s full-game points, rebounds, or assists markets. Images are read on your device.</p>
+   <p className="help">Choose up to six screenshots of this game’s full-game points, rebounds, or assists markets. Images are read on your device.</p>
    <a href={oneXBetNbaUrl} target="_blank" rel="noreferrer">1xBet NBA markets <Glyph name="external"/></a>
    <form onSubmit={applyLines}>
-    <div className="market-import">
-     <label>Stat if the heading is cropped
-      <select value={screenshotStat} onChange={event=>setScreenshotStat(event.target.value)} disabled={reading}>
-       <option value="">Auto-detect</option>
-       <option value="points">Points</option><option value="rebounds">Rebounds</option><option value="assists">Assists</option>
-      </select>
-     </label>
-     <label>Import screenshot
-      <input type="file" accept="image/png,image/jpeg,image/webp" onChange={importScreenshot} disabled={reading}/>
-     </label>
-    </div>
+    <label className="market-import">Import screenshots
+     <input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={importScreenshots} disabled={reading}/>
+    </label>
     {scanMessage&&<p className="help" role="status">{scanMessage}</p>}
-    {screenshotUrl&&<details className="history-disclosure market-screenshot"><summary>View screenshot</summary>
-     <img src={screenshotUrl} alt="Imported 1xBet player markets"/>
-    </details>}
-    <label htmlFor="matchup-markets">Listed player markets</label>
-    <textarea id="matchup-markets" value={input} onChange={event=>setInput(event.target.value)} maxLength={12000} rows={3}
-     placeholder="Player Name | rebounds | 8.5 | both" aria-describedby="matchup-markets-format" required/>
+    {screenshots.map((item,index)=><ScreenshotMarketReview key={item.id}
+     screenshot={item} position={index+1} onChange={changes=>updateScreenshot(index,changes)}
+     onRemove={()=>setScreenshots(previous=>previous.filter((_,position)=>position!==index))}/>)}
+    <label htmlFor="matchup-markets">{screenshots.length?'Additional player markets':'Listed player markets'}</label>
+    <textarea id="matchup-markets" value={input} onChange={event=>{editedManual.current=true;setInput(event.target.value);}} maxLength={12000} rows={3}
+     placeholder="Player Name | rebounds | 8.5 | both" aria-describedby="matchup-markets-format"/>
     <p className="help" id="matchup-markets-format">Use one row per line. Separate the player, stat, number, and side with |. Each entry can be ranked for 15 minutes.</p>
     {error&&<p role="alert" className="bad">{error}</p>}
     <button type="submit" className="text-button" disabled={reading}>Rank listed lines</button>

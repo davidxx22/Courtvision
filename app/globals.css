@@ -185,11 +185,12 @@ img { display: block; max-width: 100%; }
 .market-entry form { display: grid; gap: 8px; margin-top: 12px; }
 .market-entry textarea { width: 100%; resize: vertical; background: var(--panel-deep); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
 .market-entry button { justify-self: start; border-color: var(--line); }
-.market-import { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); gap: 8px; }
-.market-import label { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.market-import, .market-screenshot-review, .market-screenshot-review label { display: grid; align-content: start; gap: 6px; min-width: 0; }
 .market-import input { max-width: 100%; align-self: center; }
 .market-import input::file-selector-button { min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-deep); color: var(--text); margin-right: 8px; padding: 4px 8px; }
 .market-screenshot img { display: block; max-width: 100%; max-height: 400px; object-fit: contain; margin-top: 8px; }
+.market-screenshot-review { margin-top: 8px; }
+.market-screenshot-review p { overflow-wrap: anywhere; }
 
 select, input[type=number] { min-height: 36px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; background: var(--panel-deep); color: var(--text); }
 .milestone { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--secondary); font-size: 12px; }

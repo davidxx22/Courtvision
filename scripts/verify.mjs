@@ -7,7 +7,7 @@ import { analyze, hitsStatLine, rankPlayerMarkets, settle, summarizeAdvanced } f
 import { board, sync } from '../lib/board.mjs';
 import { canProjectPlayer, playerAvailability } from '../lib/player-availability.mjs';
 import { parseEnteredMarkets } from '../lib/player-markets.mjs';
-import { screenshotMarketRows, screenshotTextLines } from '../lib/market-screenshot.mjs';
+import { screenshotMarketDraft, screenshotMarketRows, screenshotTextLines } from '../lib/market-screenshot.mjs';
 import { readOneXBetMarkets } from '../lib/one-x-bet.mjs';
 
 test('NBA Christmas games appear as December 26 in Manila',()=>{
@@ -100,6 +100,25 @@ test('screenshot import combines text at the same height across columns',()=>{
   const rows=screenshotTextLines(blocks);
   assert.equal(rows,'Rebounds\nNaz Reid Under (8.5)');
   assert.deepEqual(screenshotMarketRows(rows,['Naz Reid']),['Naz Reid | rebounds | 8.5 | under']);
+});
+
+test('screenshot drafts keep separate stats and their combined ranking uses every reviewed image',()=>{
+  const game=snapshot.days['20261227'].find(g=>g.home.code==='MIA'&&g.away.code==='CHA');
+  const games=Object.values(snapshot.days).flat();
+  const detail=analyze(game,games,snapshot.boxes,savedPreview.previews[game.espnId??game.id]);
+  const now=Date.parse(game.time)-60000;
+  const names=detail.players.map(p=>p.name);
+  const points=screenshotMarketDraft({layout:'Player Points\nNaz Reid Over (18.5)',text:''},names);
+  const rebounds=screenshotMarketDraft({layout:'Player Rebounds\nNaz Reid Over (8.5)',text:''},names);
+  const assists=screenshotMarketDraft({layout:'Naz Reid Under (8.5)',text:''},names,'assists');
+  assert.deepEqual([points,rebounds,assists],[
+    'Naz Reid | points | 18.5 | over','Naz Reid | rebounds | 8.5 | over','Naz Reid | assists | 8.5 | under'
+  ]);
+  const pick=rankPlayerMarkets(game,detail,parseEnteredMarkets([points,rebounds,assists].join('\n'),now),now);
+  assert.equal(pick.stat.metric,'ast');
+  assert.equal(pick.stat.direction,'under');
+  assert.equal(pick.stat.line,8.5);
+  assert.ok(pick.stat.probability>rankPlayerMarkets(game,detail,parseEnteredMarkets(rebounds,now),now).stat.probability);
 });
 
 test('the data feed maps only the matching NBA fixture and main 1xBet prop',async t=>{
