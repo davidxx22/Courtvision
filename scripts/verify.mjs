@@ -136,6 +136,32 @@ test('1xBet two-column points cards keep each side, wrapped line, and price sepa
     ['Kevin Durant | points | 21.5 | over','Kevin Durant | points | 24.5 | under']);
 });
 
+test('two-column Over/Under screenshots retain section headings, wrapped numbers, and listed full names',()=>{
+  const names=['Giannis Antetokounmpo','Bam Adebayo','Naz Reid','Brandon Miller'];
+  const row=(left,right,index)=>[left,right].flatMap((text,column)=>text?[{
+    text,bbox:{x0:20+column*400,x1:350+column*400,y0:index*25,y1:index*25+16}
+  }]:[]);
+  const words=[
+    ['Total Rebounds',''],
+    ['Giannis Antetokounmpo Over','Giannis Antetokounmpo Under'],
+    ['10.5','10.5'],['1.67','2.07'],
+    ['Edrice Adebayo Over 8.5','Edrice Adebayo Under 8.5'],
+    ['Nazreon Reid Over 8.5','Nazreon Reid Under 8.5'],
+    ['Total Assists',''],
+    ['Giannis Antetokounmpo Over','Giannis Antetokounmpo Under'],
+    ['4.5','4.5'],['1.6','2.2'],
+    ['Brandon Miller Over 3.5','Brandon Miller Under 3.5']
+  ].flatMap(([left,right],index)=>row(left,right,index));
+  const scan=screenshotTextLayout([{paragraphs:[{lines:[{words}]}]}]);
+  assert.deepEqual(screenshotMarketDraft(scan,names).split('\n'),[
+    'Giannis Antetokounmpo | rebounds | 10.5 | both','Bam Adebayo | rebounds | 8.5 | both',
+    'Naz Reid | rebounds | 8.5 | both','Giannis Antetokounmpo | assists | 4.5 | both',
+    'Brandon Miller | assists | 3.5 | both'
+  ]);
+  const points=['TO','TU'].map(side=>'Giannis Antetokounmpo '+side+'\nPoints 26.5\n1.874');
+  assert.deepEqual(screenshotMarketRows(points,names),['Giannis Antetokounmpo | points | 26.5 | both']);
+});
+
 test('screenshot drafts keep separate stats and their combined ranking uses every reviewed image',()=>{
   const game=snapshot.days['20261227'].find(g=>g.home.code==='MIA'&&g.away.code==='CHA');
   const games=Object.values(snapshot.days).flat();
