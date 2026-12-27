@@ -23,7 +23,8 @@ npm start
 ## How results are scored
 
 - The model uses recent form, season record, home court, rest, and available head-to-head results. Estimated offensive and defensive ratings use points per 100 estimated possessions when at least five complete recent box scores are available.
-- Each matchup gets one Over or Under forecast for points, rebounds, or assists when the data supports it. The model checks recent appearances, minutes, and opponent history. It requires a recent matchup availability report and allows players listed Available, listed Probable, or absent from the report. Probable and unlisted players still need lineup confirmation.
+- Each matchup can get one player Over or Under for points, rebounds, or assists using the exact player, number, and side listed by 1xBet. The model checks recent appearances, minutes, and opponent history. It requires a recent matchup availability report and considers players listed Available, listed Probable, or absent from the report.
+- When the automatic feed is unavailable, open **Prediction → Enter 1xBet lines** and enter the available rows for the matchup, one per line. Use the format `Player Name | rebounds | 8.5 | both`. The last field accepts `over`, `under`, or `both` when both are listed. Entered lines are kept on the current device and expire for forecasting after 15 minutes.
 - The calendar checks team winners and the selected player stat separately. Previously recorded points ranges retain their original scoring. Five correct and finalized forecasts display as 5/5. Postponed games stay pending and canceled games or players who did not appear are excluded.
 - Forecasts are recorded before tipoff and cannot be generated retroactively. Estimated chances use recent results with a small-sample adjustment.
 - The app reads the NBA schedule feed when reachable and uses ESPN schedule, box score, and matchup pages for additional data and results. A dated public-source snapshot covers the Christmas slate and nearby games when data providers are unavailable. ESPN page layouts and feed availability can change.
@@ -34,7 +35,9 @@ npm start
 
 Import this repository as a Next.js project with the root directory left at the repository root. The main scoreboard shows today’s Philippine-time slate until 8 PM, then moves to tomorrow’s games. That change also happens when an open app returns from the background. Dates chosen manually stay selected.
 
-With Vercel system environment variables enabled, the app reads current schedules, box scores, and availability reports, with the bundled snapshot as a fallback. Pregame predictions are generated on demand from available data. New predictions are not archived in the calendar in Vercel mode, which also disables push. COURTVISION_SAVED_PREVIEW=1 limits the app to the bundled data. Neither mode needs API keys.
+With Vercel system environment variables enabled, the app reads current schedules, box scores, and availability reports, with the bundled snapshot as a fallback. Pregame predictions are generated on demand from available data. Vercel mode uses saved calendar results and disables push. COURTVISION_SAVED_PREVIEW=1 limits the app to the bundled game data.
+
+Set the server-side `OPTICODDS_API_KEY` in Vercel to enable automatic player forecasts from [OpticOdds' 1xBet feed](https://opticodds.com/sportsbooks/1xbet-api). The key needs access to NBA player markets from 1xBet. The app reads current main player lines only and refreshes them each minute. Without a key or an available line, the Prediction tab accepts lines you enter from 1xBet.
 
 ### Live deployment
 

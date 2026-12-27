@@ -21,12 +21,12 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 300px; background: var(--bg); color: var(--text); font: 14px/1.45 var(--font); }
-button, input, select { font: inherit; }
+button, input, select, textarea { font: inherit; }
 button { color: inherit; cursor: pointer; }
 button:disabled { opacity: .55; cursor: default; }
 a { color: var(--secondary); text-decoration: none; }
 a:hover { color: var(--text); }
-:where(a, button, input, select, summary):focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+:where(a, button, input, select, summary, textarea):focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
 h1, h2, h3, h4, p { margin: 0; }
 h1 { font-size: clamp(28px, 4vw, 36px); font-weight: 600; line-height: 1.15; letter-spacing: -.025em; }
 h2 { font-size: 20px; font-weight: 600; line-height: 1.25; }
@@ -182,6 +182,9 @@ img { display: block; max-width: 100%; }
 .history-disclosure tr:last-child td { border-bottom: 0; }
 .projection-disclosure { padding-inline: 4px; }
 .projection-disclosure p { color: var(--secondary); }
+.market-entry form { display: grid; gap: 8px; margin-top: 12px; }
+.market-entry textarea { width: 100%; resize: vertical; background: var(--panel-deep); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.market-entry button { justify-self: start; border-color: var(--line); }
 
 select, input[type=number] { min-height: 36px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; background: var(--panel-deep); color: var(--text); }
 .milestone { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--secondary); font-size: 12px; }

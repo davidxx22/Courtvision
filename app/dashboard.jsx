@@ -3,9 +3,10 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, House, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
 import { average, dateKey, dayLabel, nextSlateChange, shift, slateDate, tipLabel, summary, round, signed } from '../lib/shared.mjs';
-import { hitsStatLine, metrics } from '../lib/analysis.mjs';
+import { hitsStatLine, metrics, rankPlayerMarkets } from '../lib/analysis.mjs';
 import { teamAssets } from '../lib/team-assets.mjs';
 import { playerAvailability } from '../lib/player-availability.mjs';
+import { oneXBetNbaUrl, parseEnteredMarkets, playerMarketExpiry } from '../lib/player-markets.mjs';
 import './scoreboard.css';
 import './player-stats.css';
 
@@ -134,12 +135,14 @@ function Chart({player,metric,milestone=null,range=null,stat=null}) {
  const rows=[...player.logs].reverse().map(game=>{
   const value=historyValue(game,metric);
   const date=fmt(dateKey(game.time),{month:'numeric',day:'numeric'});
-  const match=range?value>=range.low&&value<=range.high:stat?hitsStatLine(value,stat):milestone!==null?value>=milestone:null;
+  const match=range?value>=range.low&&value<=range.high:stat?value===stat.line?null:hitsStatLine(value,stat):milestone!==null?value>=milestone:null;
   return {game,value,date,match};
  });
  if(!rows.length) return <p className="help">No verified appearances for this chart.</p>;
  const averageValue=round(average(rows.map(row=>row.value)));
- const matches=rows.filter(row=>row.match).length;
+ const matches=rows.filter(row=>row.match===true).length;
+ const misses=rows.filter(row=>row.match===false).length;
+ const ties=stat?rows.length-matches-misses:0;
  const benchmark=stat?.line??milestone;
  const hasBenchmark=range!==null||benchmark!==null;
  const matchedLabel=range?'In range':stat?'Matched':'Reached';
@@ -151,7 +154,7 @@ function Chart({player,metric,milestone=null,range=null,stat=null}) {
  const scale=(value)=>100*value/limit+'%';
  return <section className="history-chart" aria-label={name+' game history'}>
   <h4>Last {rows.length} games <span>·</span> {name}</h4>
-  <p className="history-summary">{hasBenchmark&&<>{matches} {matchedLabel.toLowerCase()} · {rows.length-matches} {outsideLabel.toLowerCase()} · </>}{averageValue} average</p>
+  <p className="history-summary">{hasBenchmark&&<>{matches} {matchedLabel.toLowerCase()} · {misses} {outsideLabel.toLowerCase()} · {ties>0&&ties+' tied · '}</>}{averageValue} average</p>
   <div className="history-plot" aria-hidden="true">
    <div className="history-axis">{[4,3,2,1,0].map(tick=><span key={tick}>{tick*step}</span>)}</div>
    <div className="history-grid" style={{'--bar-count':rows.length}}>
@@ -164,7 +167,7 @@ function Chart({player,metric,milestone=null,range=null,stat=null}) {
   {hasBenchmark&&<div className="history-legend"><span><i className="within"/>{matchedLabel}</span><span><i className="outside"/>{outsideLabel}</span><span><i className={range?'band':'line'}/>{benchmarkLabel}</span></div>}
   <details className="history-disclosure"><summary>Game-by-game values</summary>
    <table><thead><tr><th>Date (PHT)</th><th>Opponent</th><th>Value</th>{hasBenchmark&&<th>Result</th>}</tr></thead>
-   <tbody>{rows.map(({game,value,date,match})=><tr key={game.id}><td>{date}</td><td>{game.opponent}</td><td>{round(value)}</td>{hasBenchmark&&<td className={match?'good':'bad'}>{match?matchedLabel:outsideLabel}</td>}</tr>)}</tbody></table>
+   <tbody>{rows.map(({game,value,date,match})=><tr key={game.id}><td>{date}</td><td>{game.opponent}</td><td>{round(value)}</td>{hasBenchmark&&<td className={match===null?'muted':match?'good':'bad'}>{match===null?'Tied line':match?matchedLabel:outsideLabel}</td>}</tr>)}</tbody></table>
   </details>
  </section>;
 }
@@ -180,7 +183,63 @@ function ReportTime({time}) {
  return time?<p className="help">Checked {fmt(dateKey(time),{month:'short',day:'numeric'})} at {tipLabel(time)} PHT · ESPN</p>:null;
 }
 function PlayerProjection({game,player}) {
- if(!player) return <section className="panel stat-panel"><div className="section-label">Player projection</div><h2>Projection unavailable</h2><p className="help">A pregame forecast needs a recent availability report and at least five verified appearances from an eligible player.</p></section>;
+ const storageKey='courtvision:markets:'+game.key;
+ const [manual,setManual]=useState(null);
+ const [input,setInput]=useState('');
+ const [error,setError]=useState('');
+ const [now,setNow]=useState(null);
+ useEffect(()=>{
+  try{
+   const saved=JSON.parse(localStorage.getItem(storageKey));
+   if(saved){setInput(saved.input);setManual(parseEnteredMarkets(saved.input,saved.checkedAt));}
+  }catch{}
+ },[storageKey]);
+ const latestMarket=player?.market??manual;
+ useEffect(()=>{
+  const update=()=>setNow(Date.now());
+  update();
+  const deadline=latestMarket?.checkedAt?playerMarketExpiry(latestMarket,game):Date.parse(game.time);
+  const delay=deadline-Date.now();
+  const timer=delay>0?setTimeout(update,delay+50):null;
+  document.addEventListener('visibilitychange',update);
+  return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',update);};
+ },[game.time,latestMarket?.checkedAt,latestMarket?.method]);
+ const upcoming=game.status==='scheduled'&&(now===null||now<Date.parse(game.time));
+ const automatic=upcoming&&player?.market&&(now===null||now<playerMarketExpiry(player.market,game))?player:null;
+ const manualPick=upcoming&&manual&&now!==null?rankPlayerMarkets(game,game.analysis,manual,now):null;
+ const selection=upcoming?automatic??manualPick:game.status==='scheduled'?null:player;
+ const explanation=!upcoming?'No player forecast was recorded before tipoff.':
+  !game.analysis.playerReportAvailable?'A recent player availability report is needed before a line can be ranked.':
+  game.marketAvailable||manual?.lines?.length&&now<playerMarketExpiry(manual,game)?'The available lines don’t match an eligible player with enough recent game data.':
+  'No current 1xBet player lines are available for this matchup.';
+ function applyLines(event){
+  event.preventDefault();
+  const next=parseEnteredMarkets(input);
+  if(next.error){setError(next.error);return;}
+  setManual(next);
+  setNow(next.checkedAt);
+  setError('');
+  try{localStorage.setItem(storageKey,JSON.stringify({input,checkedAt:next.checkedAt}));}catch{}
+ }
+ return <section className="panel stat-panel player-projection">
+  <div className="section-label">Player projection</div>
+  {selection?<PlayerForecast game={game} player={selection}/>:<><h2>Projection unavailable</h2><p className="help">{explanation}</p></>}
+  {upcoming&&!automatic&&<details className="history-disclosure market-entry">
+   <summary>Enter 1xBet lines</summary>
+   <p className="help">Enter current points, rebounds, or assists lines for this game. Use “both” when both sides are listed.</p>
+   <a href={oneXBetNbaUrl} target="_blank" rel="noreferrer">1xBet NBA markets <Glyph name="external"/></a>
+   <form onSubmit={applyLines}>
+    <label htmlFor="matchup-markets">Listed player markets</label>
+    <textarea id="matchup-markets" value={input} onChange={event=>setInput(event.target.value)} maxLength={12000} rows={3}
+     placeholder="Player Name | rebounds | 8.5 | both" aria-describedby="matchup-markets-format" required/>
+    <p className="help" id="matchup-markets-format">Use one row per line. Separate the player, stat, number, and side with |. Each entry can be ranked for 15 minutes.</p>
+    {error&&<p role="alert" className="bad">{error}</p>}
+    <button type="submit" className="text-button">Rank listed lines</button>
+   </form>
+  </details>}
+ </section>;
+}
+function PlayerForecast({game,player}) {
  const {stat}=player;
  const metric=stat?.metric??'pts';
  const statName=metrics[metric].toLowerCase();
@@ -189,11 +248,11 @@ function PlayerProjection({game,player}) {
  const opponent=player.team===game.home.code?game.away:game.home;
  const availability=game.analysis.injuries?.find(item=>String(item.id)===String(player.id));
  const listedStatus=playerAvailability(availability);
- return <section className="panel stat-panel player-projection">
-  <div className="section-label">Player projection</div>
+ return <>
   <h2 className="player-with-badge">{player.name} <AvailabilityBadge report={availability}/></h2>
   <div className="projection-headline">{stat?direction+' '+stat.line:range.low+'–'+range.high} {statName}</div>
   <div className="projection-context">{game.away.code} at {game.home.code} · {tipLabel(game.time)} PHT</div>
+  {player.market&&<p className="help">{player.market.method==='feed'?'1xBet line via OpticOdds':'1xBet line you entered'} · {tipLabel(player.market.checkedAt)} PHT</p>}
   {stat?<p>{player.name} finished {direction.toLowerCase()} this line in {stat.hits} of their last {player.logs.length} verified appearances. They averaged {round(average(player.logs.map(g=>g[metric])))} {statName} in {player.min} minutes per game.</p>:<p>{player.why}</p>}
   {stat&&<p className="help">{listedStatus?.mark==='P'?'Listed as Probable. Check the confirmed lineup closer to tipoff.':listedStatus?.mark==='A'?'Listed as Available in the matchup report.':listedStatus?listedStatus.label+' in the saved report.':'No injury designation in the checked report. Game participation is unconfirmed.'}</p>}
   <div className="projection-facts">
@@ -203,11 +262,12 @@ function PlayerProjection({game,player}) {
   <Chart player={player} metric={metric} range={range} stat={stat}/>
   <details className="history-disclosure projection-disclosure"><summary>Full breakdown</summary>
    <p>Projection center {stat?.center??range.center} {statName}. {player.vsCount?player.vsCount+' recent '+(player.vsCount===1?'appearance':'appearances')+' against '+opponent.nickname+' informed the projection.':'Recent appearances supplied the projection.'}</p>
-   {stat?<p>Courtvision compares one benchmark per stat for each eligible player and picks the highest estimated chance. The estimate accounts for the small sample, and the calendar checks the selected {statName} line.</p>:<p>The calendar checks this recorded points range.</p>}
+   {player.market?<p>Courtvision ranks the listed lines using recent results. Appearances against this opponent receive a little more weight.</p>:
+    <p>The calendar checks this recorded {stat?statName+' line':'points range'}.</p>}
    {listedStatus&&<p>Availability report · {listedStatus.label}{availability.reason?' · '+availability.reason:''}.</p>}
   </details>
   {player.result!=='pending'&&<p className={player.result==='correct'?'good':'muted'}>{indicators[player.result]}{Number.isFinite(player.actual)?' · '+player.actual+' '+statName:''}</p>}
- </section>;
+ </>;
 }
 const playerColumns=[
  ['games','G','Games in sample'],['pts','PTS','Points'],['reb','REB','Rebounds'],['ast','AST','Assists'],

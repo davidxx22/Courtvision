@@ -1,10 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import snapshot from '../lib/snapshot.json' with {type:'json'};
+import savedPreview from '../lib/saved-preview.json' with {type:'json'};
 import { dateKey, nextSlateChange, slateDate, tipLabel, summary } from '../lib/shared.mjs';
-import { analyze, hitsStatLine, settle, summarizeAdvanced } from '../lib/analysis.mjs';
+import { analyze, hitsStatLine, rankPlayerMarkets, settle, summarizeAdvanced } from '../lib/analysis.mjs';
 import { board, sync } from '../lib/board.mjs';
 import { canProjectPlayer, playerAvailability } from '../lib/player-availability.mjs';
+import { parseEnteredMarkets } from '../lib/player-markets.mjs';
+import { readOneXBetMarkets } from '../lib/one-x-bet.mjs';
 
 test('NBA Christmas games appear as December 26 in Manila',()=>{
   const slate=snapshot.days['20261225'];
@@ -22,21 +25,12 @@ test('the default slate rolls once at 8 PM Manila time and stays selected throug
   assert.equal(nextSlateChange('2026-12-27T20:00:00+08:00'),Date.parse('2026-12-28T12:00:00Z'));
 });
 
-test('forecasting uses pregame evidence for all five Christmas matchups',()=>{
+test('team forecasting uses pregame evidence for all five Christmas matchups',()=>{
   const games=Object.values(snapshot.days).flat();
   for(const game of snapshot.days['20261225']){
     const a=analyze(game,games,snapshot.boxes,snapshot.previews?.[game.id]);
     assert.ok(a.team?.probability>=50);
-    assert.ok(a.player?.logs.length>=5);
     assert.ok(a.home.results.every(g=>Date.parse(g.time)<Date.parse(game.time)));
-    assert.ok(a.player.logs.every(g=>Date.parse(g.time)<Date.parse(game.time)));
-    assert.ok(!a.injuries?.some(p=>p.id===a.player.id && p.out));
-    const {stat,logs}=a.player;
-    assert.ok(['pts','reb','ast'].includes(stat.metric));
-    assert.ok(['over','under'].includes(stat.direction));
-    assert.equal(stat.line%1,.5);
-    assert.equal(stat.hits,logs.filter(g=>hitsStatLine(g[stat.metric],stat)).length);
-    assert.ok(canProjectPlayer(a.player.id,a.injuries));
   }
 });
 
@@ -44,7 +38,10 @@ test('player forecast requires a recent report and skips players with uncertain 
   const game=snapshot.days['20261225'][0];
   const games=Object.values(snapshot.days).flat();
   const preview=snapshot.previews[game.id];
-  const forecast=(report)=>analyze(game,games,snapshot.boxes,report).player;
+  const now=Date.parse(game.time)-60000;
+  const base=analyze(game,games,snapshot.boxes,preview);
+  const lines=parseEnteredMarkets(base.players.map(p=>p.name+' | points | 15.5 | both').join('\n'),now);
+  const forecast=(report)=>rankPlayerMarkets(game,analyze(game,games,snapshot.boxes,report),lines,now);
   const picked=forecast(preview);
   const reported=(status)=>({...preview,injuries:[...(preview.injuries??[]).filter(p=>String(p.id)!==String(picked.id)),{id:picked.id,status}]});
   for(const status of ['Out','OFS','Questionable','Doubtful','GTD','DTD','Unknown']){
@@ -54,6 +51,55 @@ test('player forecast requires a recent report and skips players with uncertain 
   assert.equal(forecast(reported('Available')).id,picked.id);
   assert.equal(forecast({...preview,injuries:null}),null);
   assert.equal(forecast({...preview,at:new Date(Date.parse(game.time)-37*3600000).toISOString()}),null);
+});
+
+test('a listed player and side use the exact line and unlisted players cannot be selected',()=>{
+  const games=Object.values(snapshot.days).flat();
+  const game=snapshot.days['20261227'].find(g=>g.home.code==='MIA'&&g.away.code==='CHA');
+  const detail=analyze(game,games,snapshot.boxes,savedPreview.previews[game.espnId??game.id]);
+  const now=Date.parse(game.time)-60000;
+  const market=parseEnteredMarkets('Naz Reid | rebounds | 8.5 | over',now);
+  const pick=rankPlayerMarkets(game,detail,market,now);
+  assert.equal(pick.name,'Naz Reid');
+  assert.deepEqual([pick.stat.metric,pick.stat.line,pick.stat.direction],['reb',8.5,'over']);
+  assert.equal(pick.stat.hits,pick.logs.filter(g=>hitsStatLine(g.reb,pick.stat)).length);
+  assert.ok(pick.logs.every(g=>Date.parse(g.time)<now));
+  assert.ok(canProjectPlayer(pick.id,detail.injuries));
+  assert.equal(rankPlayerMarkets(game,detail,null,now),null);
+  assert.equal(rankPlayerMarkets(game,detail,parseEnteredMarkets('Fred VanVleet | rebounds | 3.5 | under',now),now),null);
+  assert.equal(rankPlayerMarkets(game,detail,{...market,checkedAt:now-16*60000},now),null);
+  assert.equal(rankPlayerMarkets(game,detail,market,Date.parse(game.time)),null);
+  assert.ok(parseEnteredMarkets('Naz Reid | rebounds | 8.25 | both',now).error);
+});
+
+test('the data feed maps only the matching NBA fixture and main 1xBet prop',async t=>{
+  const previousKey=process.env.OPTICODDS_API_KEY;
+  const previousPreview=process.env.COURTVISION_SAVED_PREVIEW;
+  process.env.OPTICODDS_API_KEY='test-key';
+  delete process.env.COURTVISION_SAVED_PREVIEW;
+  const game=snapshot.days['20261227'].find(g=>g.home.code==='MIA'&&g.away.code==='CHA');
+  const fixture={id:'cha-mia',status:'unplayed',start_date:game.time,home_competitors:[{abbreviation:'MIA'}],away_competitors:[{abbreviation:'CHA'}]};
+  const line={sportsbook:'1xBet',is_main:true,player_id:'player-id',selection:'Naz Reid',market_id:'player_rebounds',selection_line:'over',points:8.5};
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    assert.equal(options.headers['X-Api-Key'],'test-key');
+    assert.equal(url.hostname,'api.opticodds.com');
+    if(url.pathname.endsWith('/fixtures')){
+      assert.equal(url.searchParams.get('start_date_after'),'2026-12-27T16:00:00.000Z');
+      return Response.json({data:[fixture]});
+    }
+    assert.equal(url.searchParams.get('sportsbook'),'1xBet');
+    assert.equal(url.searchParams.get('fixture_id'),fixture.id);
+    return Response.json({data:[{id:fixture.id,odds:[line,{...line,is_main:false,points:7.5},{...line,sportsbook:'Other',points:9.5}]}]});
+  });
+  try{
+    const rows=await readOneXBetMarkets('2026-12-28',[game,{...game,away:{code:'CLE'}}]);
+    assert.deepEqual(rows.get('CHA-MIA-2026-12-28').lines,[{name:'Naz Reid',metric:'reb',direction:'over',line:8.5}]);
+    assert.equal(rows.get('CLE-MIA-2026-12-28'),undefined);
+  }finally{
+    if(previousKey===undefined)delete process.env.OPTICODDS_API_KEY;
+    else process.env.OPTICODDS_API_KEY=previousKey;
+    if(previousPreview!==undefined)process.env.COURTVISION_SAVED_PREVIEW=previousPreview;
+  }
 });
 
 test('the calendar scores completed winners and a player points range independently',()=>{
@@ -81,6 +127,9 @@ test('the calendar grades the selected stat in the selected direction',()=>{
   assert.equal(under.player.result,'correct');
   assert.equal(over.player.actual,8);
   assert.equal(over.player.result,'incorrect');
+  const equal={player:{...player,stat:{metric:'reb',line:8,direction:'over'}}};
+  settle(equal,game,final);
+  assert.equal(equal.player.result,'void');
 });
 
 test('the Vercel phone preview serves saved results without enabling writes or notifications',async()=>{
@@ -106,12 +155,9 @@ test('the Vercel phone preview serves saved results without enabling writes or n
     assert.equal(playerAvailability(jabari).mark,'P');
     assert.ok(jabari.sourceUrl?.includes('nba.com'));
     assert.ok(thunder.analysis.players.some(p=>p.team==='OKC'&&Number.isFinite(p.advanced.fg)));
-    assert.ok(thunder.analysis.team&&thunder.analysis.player&&thunder.forecastUntracked);
-    assert.equal(thunder.analysis.player.result,'pending');
-    assert.notEqual(thunder.analysis.player.name,'Shai Gilgeous-Alexander');
+    assert.ok(thunder.analysis.team&&thunder.forecastUntracked);
     assert.equal(december28.games.length,12);
-    assert.ok(december28.games.every(g=>g.analysis.player?.stat&&canProjectPlayer(g.analysis.player.id,g.analysis.injuries)));
-    assert.deepEqual(new Set(december28.games.map(g=>g.analysis.player.stat.direction)),new Set(['over','under']));
+    assert.ok(december28.games.every(g=>g.analysis.player===null));
     const afterTip=await board('2026-12-28',new Date('2026-12-28T04:31:00+08:00'));
     assert.equal(afterTip.games.find(g=>g.key===thunder.key).analysis.player,null);
   } finally {
