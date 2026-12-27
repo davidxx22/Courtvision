@@ -7,7 +7,7 @@ import { analyze, hitsStatLine, rankPlayerMarkets, settle, summarizeAdvanced } f
 import { board, sync } from '../lib/board.mjs';
 import { canProjectPlayer, playerAvailability } from '../lib/player-availability.mjs';
 import { parseEnteredMarkets } from '../lib/player-markets.mjs';
-import { screenshotMarketDraft, screenshotMarketRows, screenshotTextLines } from '../lib/market-screenshot.mjs';
+import { screenshotMarketDraft, screenshotMarketRows, screenshotTextLayout } from '../lib/market-screenshot.mjs';
 import { readOneXBetMarkets } from '../lib/one-x-bet.mjs';
 
 test('NBA Christmas games appear as December 26 in Manila',()=>{
@@ -97,9 +97,43 @@ test('screenshot import combines text at the same height across columns',()=>{
     word('Rebounds',10,20),word('Reid',54,62),word('Naz',10,62),
     word('Under',230,64),word('(8.5)',290,63)
   ]}]}]}];
-  const rows=screenshotTextLines(blocks);
+  const {layout:rows}=screenshotTextLayout(blocks);
   assert.equal(rows,'Rebounds\nNaz Reid Under (8.5)');
   assert.deepEqual(screenshotMarketRows(rows,['Naz Reid']),['Naz Reid | rebounds | 8.5 | under']);
+});
+
+test('points screenshots retain the chosen stat through tabs and read split decimal labels',()=>{
+  const names=['Kevin Durant','Jalen Brunson'];
+  const screenshot=`Player Points | Rebounds | Assists
+K. Durant
+Over
+(24 . 5) 1.88
+Under (24½) 1.92
+Unlisted Player
+Over (16.5) 1.88
+Jalen Brunson O / U 27.5`;
+  assert.deepEqual(screenshotMarketRows(screenshot,names,'points'),['Kevin Durant | points | 24.5 | both']);
+  assert.deepEqual(screenshotMarketRows(screenshot,names),[]);
+  assert.deepEqual(screenshotMarketRows('Player Points\nK. Durant Over (24.5)',['Kevin Durant','Kendrick Durant']),[]);
+  assert.deepEqual(screenshotMarketRows('Player Points + Rebounds\nJalen Brunson Over (27.5)',names,'points'),[]);
+  assert.deepEqual(screenshotMarketRows('Player Points\nJ. Brunson Less (27,5)',names),['Jalen Brunson | points | 27.5 | under']);
+});
+
+test('1xBet two-column points cards keep each side, wrapped line, and price separate',()=>{
+  const names=['Kevin Durant','Kenrich Williams','Donovan Mitchell','Alex Sarr'];
+  const columns=[
+    'Kevin Durant TO Points 21.5\n1.79\nKenrich Williams TO Points\n12.5\n1.79\nDonovan Mitchell TO Points\n255\n1.79\nAlexandre Dam Sarr TO Points\n11.5\n1.707',
+    'Kevin Durant TU Points 21.5\n1.79\nKenrich Williams TU Points\n12.5\n1.79\nDonovan Mitchell TU Points\n25.5\n1.79\nAlexandre Dam Sarr TU Points\n11.5\n1.883'
+  ];
+  const scan={columns,layout:'',text:''};
+  assert.equal(screenshotMarketDraft(scan,names),[
+    'Kevin Durant | points | 21.5 | both','Kenrich Williams | points | 12.5 | both',
+    'Alex Sarr | points | 11.5 | both','Donovan Mitchell | points | 25.5 | under'
+  ].join('\n'));
+  const retry={...scan,columns:[columns[0].replace('255','25.5'),columns[1]]};
+  assert.match(screenshotMarketDraft({...scan,retry},names),/Donovan Mitchell \| points \| 25\.5 \| both/);
+  assert.deepEqual(screenshotMarketRows('Kevin Durant TO Points 21.5 Kevin Durant TU Points 24.5',names),
+    ['Kevin Durant | points | 21.5 | over','Kevin Durant | points | 24.5 | under']);
 });
 
 test('screenshot drafts keep separate stats and their combined ranking uses every reviewed image',()=>{
