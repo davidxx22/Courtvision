@@ -6,6 +6,7 @@ import { average, dateKey, dayLabel, nextSlateChange, shift, slateDate, tipLabel
 import { hitsStatLine, metrics, rankPlayerMarkets } from '../lib/analysis.mjs';
 import { teamAssets } from '../lib/team-assets.mjs';
 import { playerAvailability } from '../lib/player-availability.mjs';
+import { nbaInjuryUrl } from '../lib/official-availability.mjs';
 import { oneXBetNbaUrl, parseEnteredMarkets, playerMarketExpiry } from '../lib/player-markets.mjs';
 import { screenshotMarketDraft } from '../lib/market-screenshot.mjs';
 import './scoreboard.css';
@@ -180,8 +181,8 @@ function AvailabilityBadge({report}) {
   {status.mark?<><span aria-hidden="true">{status.mark}</span><span className="sr-only">{status.label}</span></>:status.label}
  </span>;
 }
-function ReportTime({time}) {
- return time?<p className="help">Checked {fmt(dateKey(time),{month:'short',day:'numeric'})} at {tipLabel(time)} PHT · ESPN</p>:null;
+function ReportTime({time,source}) {
+ return time?<p className="help">Updated {fmt(dateKey(time),{month:'short',day:'numeric'})} at {tipLabel(time)} PHT · {source??'ESPN'}</p>:null;
 }
 function ScreenshotMarketReview({screenshot,position,onChange,onRemove}){
  const {file,recognized,stat,rows}=screenshot;
@@ -369,7 +370,7 @@ function PlayerPhoto({id,name}) {
   {failed||!/^\d+$/.test(id)?initials:<img src={'https://a.espncdn.com/i/headshots/nba/players/full/'+id+'.png'} alt="" loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>}
  </span>;
 }
-function AvailabilityReport({items,available,time,heading='Player availability'}) {
+function AvailabilityReport({items,available,time,source,heading='Player availability'}) {
  return <section className="panel stat-panel availability">
   <h3>{heading}</h3>
   {items.length?<ul className="availability-list">{items.map(p=>{
@@ -377,7 +378,7 @@ function AvailabilityReport({items,available,time,heading='Player availability'}
    return <li key={p.id}><span><strong>{p.name}</strong><small>{[p.team,p.reason].filter(Boolean).join(' · ')}{p.sourceUrl&&<> · <a href={p.sourceUrl} target="_blank" rel="noreferrer">NBA report</a></>}</small></span>
     <span className="reported-status"><AvailabilityBadge report={p}/><span aria-hidden={Boolean(status?.mark)}>{status?.label??'Status unavailable'}</span></span></li>;
   })}</ul>:<p className="help">{available?'No players listed for this selection.':'A recent availability report is unavailable.'}</p>}
-  <ReportTime time={time}/>
+  <ReportTime time={time} source={source}/>
  </section>;
 }
 function PlayerIdentity({player,report}) {
@@ -437,7 +438,7 @@ function PlayerStats({game,team}) {
    </div>:<p className="empty">Verified player logs are unavailable for this team.</p>}
    <p className="help directory-notice">Recent games shown in G · Scroll for shooting stats<br/>{report===null?'Availability report unavailable.':'A player without a badge has no listed status.'}</p>
   </>}
-  <ReportTime time={game.analysis.injuryAt}/>
+  <ReportTime time={game.analysis.injuryAt} source={game.analysis.injurySource}/>
  </section>;
 }
 function TeamStats({game}) {
@@ -468,10 +469,10 @@ function Detail({game,games,activeTab,onTab,onOpen,onClose}) {
  <div className="tabs match-tabs" role="group" aria-label="Matchup tabs">{matchTabs.map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>onTab(id)}>{label}</button>)}</div>
  {tab==='prediction'&&<>{game.forecastUntracked&&<p className="help prediction-note">Pregame predictions update as more data comes in.</p>}<div className="detail-panels game-analysis"><section className="panel stat-panel"><div className="section-label">Team forecast</div><h2>{team?team.name+' · '+team.probability+'%':'Forecast unavailable'}</h2>{team?<><ul>{team.why.map(x=><li key={x}>{x}</li>)}</ul><p className="help">Estimated probability from the team model. Lineup changes can shift the matchup.</p>{team.result!=='pending'&&<p className={team.result==='correct'?'good':'bad'}>{indicators[team.result]} · Winner {team.actual??'unavailable'}</p>}</>:<p className="help">A forecast requires five verified recent games per team and a pre-tipoff snapshot.</p>}</section>
  <PlayerProjection game={game} player={player}/>
- <AvailabilityReport items={game.analysis.injuries??[]} available={game.analysis.injuries!==null} time={game.analysis.injuryAt}/></div>
+ <AvailabilityReport items={game.analysis.injuries??[]} available={game.analysis.injuries!==null} time={game.analysis.injuryAt} source={game.analysis.injurySource}/></div>
  <details className="history-disclosure matchup-team-form"><summary>Team stats</summary><TeamStats game={game}/></details></>}
  {selectedTeam&&<PlayerStats key={selectedTeam.code} game={game} team={selectedTeam}/>}
- <div className="sources"><a href={game.url} target="_blank" rel="noreferrer">{game.source} <Glyph name="external"/></a><a href="https://official.nba.com/nba-injury-report-2026-27-season/" target="_blank" rel="noreferrer">Official injury reports <Glyph name="external"/></a>{game.lockedAt&&<span>Forecast recorded {tipLabel(game.lockedAt)} PHT on {fmt(dateKey(game.lockedAt),{month:'short',day:'numeric'})}</span>}</div>
+ <div className="sources"><a href={game.url} target="_blank" rel="noreferrer">{game.source} <Glyph name="external"/></a><a href={nbaInjuryUrl} target="_blank" rel="noreferrer">Official injury reports <Glyph name="external"/></a>{game.lockedAt&&<span>Forecast recorded {tipLabel(game.lockedAt)} PHT on {fmt(dateKey(game.lockedAt),{month:'short',day:'numeric'})}</span>}</div>
  </section>;
 }
 function Settings({data,prefs,setPrefs,install,installable,message,setMessage}) {

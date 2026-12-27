@@ -28,7 +28,7 @@ npm start
 - Manual market rows use the format `Player Name | rebounds | 8.5 | both`. The last field accepts `over`, `under`, or `both` when both are listed. Entered lines are kept on the current device and expire for forecasting after 15 minutes.
 - The calendar checks team winners and the selected player stat separately. Previously recorded points ranges retain their original scoring. Five correct and finalized forecasts display as 5/5. Postponed games stay pending and canceled games or players who did not appear are excluded.
 - Forecasts are recorded before tipoff and cannot be generated retroactively. Estimated chances use recent results with a small-sample adjustment.
-- The app reads the NBA schedule feed when reachable and uses ESPN schedule, box score, and matchup pages for additional data and results. A dated public-source snapshot covers the Christmas slate and nearby games when data providers are unavailable. ESPN page layouts and feed availability can change.
+- The app reads the NBA schedule and official injury reports when reachable and uses ESPN schedule, box score, and matchup pages for additional data and results. A matching NBA injury designation takes precedence over ESPN's game-time label. A dated public-source snapshot covers the Christmas slate and nearby games when data providers are unavailable.
 
 ## Sync, storage and deployment
 

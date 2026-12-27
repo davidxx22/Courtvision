@@ -9,6 +9,8 @@ import { canProjectPlayer, playerAvailability } from '../lib/player-availability
 import { parseEnteredMarkets } from '../lib/player-markets.mjs';
 import { screenshotMarketDraft, screenshotMarketRows, screenshotTextLayout } from '../lib/market-screenshot.mjs';
 import { readOneXBetMarkets } from '../lib/one-x-bet.mjs';
+import { gameAvailability } from '../lib/official-availability.mjs';
+import { parseReportRows, reportReferences } from '../lib/nba-injury-feed.mjs';
 
 test('NBA Christmas games appear as December 26 in Manila',()=>{
   const slate=snapshot.days['20261225'];
@@ -282,6 +284,45 @@ test('availability badges distinguish explicit statuses and omit unreported play
   assert.equal(playerAvailability({status:'Questionable'}).mark,'Q');
   assert.equal(playerAvailability({status:'GTD'}).label,'Game-time decision');
   assert.equal(playerAvailability(null),null);
+});
+
+test('NBA report timestamps respect Eastern time and exclude future editions',()=>{
+  const file=(date,hour)=>'https://ak-static.cms.nba.com/referee/injury/Injury-Report_'+date+'_'+hour+'.pdf';
+  const html=[file('2026-12-27','12_30PM'),file('2026-12-27','12_15PM'),file('2026-11-01','12_15AM')]
+    .map(url=>'<a href="'+url+'">Report</a>').join('');
+  const references=reportReferences(html,new Date('2026-12-27T17:20:00Z'));
+  assert.deepEqual(references.map(report=>report.publishedAt),['2026-12-27T17:15:00.000Z','2026-11-01T04:15:00.000Z']);
+});
+
+test('official matchup statuses cross PDF pages and replace GTD only for the reported players',()=>{
+  const row=(y,cells)=>Object.entries(cells).map(([x,str])=>({str,transform:[0,0,0,0,Number(x),y]}));
+  const title=row(533,{289:'Injury Report: 12/27/26 12:15 PM'});
+  const header=row(480,{23:'Game Date',119:'Game Time',200:'Matchup',264:'Team',425:'Player Name',585:'Current Status',666:'Reason'});
+  const reportUrl='https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-27_12_15PM.pdf';
+  const games=parseReportRows([
+    [...title,...header,...row(49,{395:'Page 1 of 2'}),
+     ...row(450,{24:'12/27/2026',201:'MIN@GSW',265:'Minnesota Timberwolves',667:'NOT YET SUBMITTED'}),
+     ...row(420,{265:'Golden State Warriors',426:'Butler III, Jimmy',586:'Out',667:'ACL injury'})],
+    [...title,...row(49,{395:'Page 2 of 2'}),
+     ...row(500,{426:'Curry, Stephen',586:'Probable'}),
+     ...row(507,{667:'Right elbow injury'}),...row(493,{667:'management'})]
+  ],reportUrl);
+  const game=snapshot.days['20261227'].find(g=>g.away.code==='MIN'&&g.home.code==='GSW');
+  const player=(id,name,team)=>({id,name,team,status:'GTD'});
+  const curry=player('curry','Stephen Curry','Golden State Warriors');
+  const other=player('other','Different Player','Minnesota Timberwolves');
+  const preview={at:'2026-12-27T17:25:00Z',injuries:[curry,other]};
+  const report={publishedAt:'2026-12-27T17:15:00Z',games};
+  const availability=gameAvailability(game,preview,[],report);
+  const result=availability.injuries.find(row=>row.id==='curry');
+  assert.equal(playerAvailability(result).mark,'P');
+  assert.equal(result.sourceUrl,reportUrl+'#page=2');
+  assert.equal(result.reason,'Right elbow injury management');
+  assert.equal(playerAvailability(availability.injuries.find(row=>row.id==='other')).mark,'GTD');
+  assert.ok(!canProjectPlayer('other',availability.injuries));
+  assert.equal(gameAvailability(game,null,[],report).playerReportAvailable,false);
+  const afterTip={...report,publishedAt:new Date(Date.parse(game.time)+60000).toISOString()};
+  assert.equal(gameAvailability(game,preview,[],afterTip).injuries[0].status,'GTD');
 });
 
 test('shooting percentages use total attempts and missing stats stay unknown',()=>{
