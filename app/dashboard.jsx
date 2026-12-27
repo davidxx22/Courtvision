@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Bell, CalendarDays, ChevronLeft, ChevronRight, Clock3, List, RefreshCw, Settings2 } from 'lucide-react';
 import { average, dateKey, dayLabel, shift, tipLabel, summary, round, signed } from '../lib/shared.mjs';
 import { metrics } from '../lib/analysis.mjs';
 import { teamAssets } from '../lib/team-assets.mjs';
+import { playerAvailability } from '../lib/player-availability.mjs';
 import './scoreboard.css';
+import './player-stats.css';
 
 const icons={schedule:List,calendar:CalendarDays,settings:Settings2,left:ChevronLeft,right:ChevronRight,bell:Bell,clock:Clock3,external:ArrowUpRight,refresh:RefreshCw};
 function Glyph({name}){
@@ -170,52 +172,121 @@ function Chart({player,metric,milestone=null,range=null}) {
  </section>;
 }
 
+function AvailabilityBadge({report}) {
+ const status=playerAvailability(report);
+ if(!status) return null;
+ return <span className={'availability-badge '+status.tone} data-long={status.mark?.length!==1} title={status.label}>
+  {status.mark?<><span aria-hidden="true">{status.mark}</span><span className="sr-only">{status.label}</span></>:status.label}
+ </span>;
+}
+function ReportTime({time}) {
+ return time?<p className="help">Checked {fmt(dateKey(time),{month:'short',day:'numeric'})} at {tipLabel(time)} PHT · ESPN</p>:null;
+}
 function PlayerProjection({game,player}) {
  const [metric,setMetric]=useState('pts');
  if(!player) return <section className="panel stat-panel"><div className="section-label">Player projection</div><h2>Projection unavailable</h2><p className="help">At least five recent verified appearances are needed to forecast a player’s performance.</p></section>;
  const range=player.estimates[metric];
  const opponent=player.team===game.home.code?game.away:game.home;
- const availability=game.analysis.injuries?.find(item=>item.id===player.id);
+ const availability=game.analysis.injuries?.find(item=>String(item.id)===String(player.id));
+ const listedStatus=playerAvailability(availability);
  return <section className="panel stat-panel player-projection">
   <div className="section-label">Player projection</div>
-  <h2>{player.name}</h2>
+  <h2 className="player-with-badge">{player.name} <AvailabilityBadge report={availability}/></h2>
   <div className="projection-headline">{range.low}–{range.high} {metrics[metric].toLowerCase()}</div>
   <div className="projection-context">{game.away.code} at {game.home.code} · {tipLabel(game.time)} PHT</div>
+  {listedStatus?.tone==='out'&&player.result==='pending'&&<p className="projection-availability-note">{listedStatus.label} in the latest saved report. The recorded projection is shown for reference.</p>}
   <p>{player.why}</p>
   <div className="projection-facts">
    <span>{round(average(player.logs.map(g=>g[metric])))} recent {metrics[metric].toLowerCase()} / game</span>
    <span>{player.min} min / game</span>
    <span>{player.vsCount?player.vsCount+' vs. '+opponent.code:'No recent games vs. '+opponent.code}</span>
-   {availability&&<span>{availability.status}</span>}
   </div>
   <div className="projection-metrics" aria-label="Projection statistic">{Object.keys(player.estimates).map(key=><button key={key} aria-pressed={metric===key} onClick={()=>setMetric(key)}>{metrics[key]}</button>)}</div>
   <Chart player={player} metric={metric} range={range}/>
   <details className="history-disclosure projection-disclosure"><summary>Full breakdown</summary>
    <p>Projection center {range.center} {metrics[metric].toLowerCase()}. The range reflects variation across {player.logs.length} verified appearances and uses recent games against {opponent.nickname} when available.</p>
    <p>The chart compares completed games with the displayed projection range. The calendar scores the points range.</p>
-   {availability&&<p>Availability report · {availability.status}{availability.reason?' · '+availability.reason:''}.</p>}
+   {listedStatus&&<p>Availability report · {listedStatus.label}{availability.reason?' · '+availability.reason:''}.</p>}
   </details>
   {player.result!=='pending'&&<p className={player.result==='correct'?'good':'muted'}>{indicators[player.result]}{player.actual!==null&&player.actual!==undefined?' · '+player.actual+' points':''}</p>}
  </section>;
 }
+const statGroups={
+ 'Box score':[['games','G','Games in sample'],['pts','PTS','Points'],['reb','REB','Rebounds'],['ast','AST','Assists'],['min','MIN','Minutes']],
+ 'Defense & TO':[['stl','STL','Steals'],['blk','BLK','Blocks'],['to','TO','Turnovers']],
+ 'Shooting':[['fg','FG%','Field goal percentage'],['threePct','3P%','Three-point percentage'],['threeMade','3PM','Three-pointers made'],['ft','FT%','Free throw percentage']],
+};
+const rosterValue=(player,key)=>key==='games'?player.logs.length:player[key]??player.advanced?.[key]??null;
+
+function PlayerPhoto({id,name}) {
+ const [failed,setFailed]=useState(false);
+ const initials=name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
+ return <span className="roster-photo" aria-hidden="true">
+  {failed||!/^\d+$/.test(id)?initials:<img src={'https://a.espncdn.com/i/headshots/nba/players/full/'+id+'.png'} alt="" loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>}
+ </span>;
+}
+function AvailabilityReport({items,available,time,heading='Player availability'}) {
+ return <section className="panel stat-panel availability">
+  <h3>{heading}</h3>
+  {items.length?<ul className="availability-list">{items.map(p=>{
+   const status=playerAvailability(p);
+   return <li key={p.id}><span><strong>{p.name}</strong><small>{[p.team,p.reason].filter(Boolean).join(' · ')}</small></span>
+    <span className="reported-status"><AvailabilityBadge report={p}/><span aria-hidden={Boolean(status?.mark)}>{status?.label??'Status unavailable'}</span></span></li>;
+  })}</ul>:<p className="help">{available?'No players listed for this selection.':'A recent availability report is unavailable.'}</p>}
+  <ReportTime time={time}/>
+ </section>;
+}
 function PlayerStats({game}) {
  const [metric,setMetric]=useState('pts');
- const [sort,setSort]=useState('min');
+ const [sort,setSort]=useState('pts');
+ const [group,setGroup]=useState('Box score');
  const [filter,setFilter]=useState('all');
- const [tag,setTag]=useState('');
+ const [view,setView]=useState('Stats');
+ const [selected,setSelected]=useState(null);
  const [threshold,setThreshold]=useState('');
  const key='courtvision:milestone:'+game.key;
  useEffect(()=>{try{setThreshold(localStorage.getItem(key)??'');}catch{}},[key]);
- const list=game.analysis.players.filter(p=>filter==='all'||p.team===filter).sort((a,b)=>b[sort]-a[sort]);
- const p=list.find(x=>x.id===tag)??list.find(x=>x.id===game.analysis.player?.id)??list[0];
+ const teamOptions=[game.away,game.home];
+ const report=game.analysis.injuries;
+ const reportedById=new Map((report??[]).map(item=>[String(item.id),item]));
+ const activeTeam=teamOptions.find(team=>team.code===filter);
+ const shownReports=(report??[]).filter(item=>!activeTeam||item.team?.toLowerCase()===activeTeam.name.toLowerCase()||
+   game.analysis.players.some(player=>player.team===filter&&String(player.id)===String(item.id)));
+ const list=game.analysis.players.filter(p=>filter==='all'||p.team===filter)
+  .sort((a,b)=>(rosterValue(b,sort)??-Infinity)-(rosterValue(a,sort)??-Infinity)||b.min-a.min);
  const limit=threshold!==''?Number(threshold):null;
- return <><div className="section-top"><h2>Player form</h2><select aria-label="Team filter" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Both teams</option>{[game.away,game.home].map(t=><option value={t.code} key={t.code}>{t.nickname}</option>)}</select></div>
- {!p?<p className="empty">Verified player logs are unavailable for this matchup.</p>:<>
-  <div className="panel projection-chart"><div className="section-top"><div><span className="section-label">Recent box scores</span><h3>{p.name}</h3></div><select aria-label="Player statistic" value={metric} onChange={e=>setMetric(e.target.value)}>{Object.entries(historyMetrics).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select></div>
-  <label className="milestone">Chart milestone <input type="number" min="0" max="150" step="any" value={threshold} placeholder="Optional" onChange={e=>{const v=e.target.value;if(v===''||Number(v)>=0&&Number(v)<=150){setThreshold(v);try{localStorage.setItem(key,v);}catch{}}}}/></label>
-  <Chart player={p} metric={metric} milestone={limit}/></div>
-  <div className="table-wrap"><table><thead><tr><th>Player</th><th>G</th>{Object.entries(metrics).map(([k,v])=><th key={k}><button aria-pressed={sort===k} onClick={()=>setSort(k)}>{({pts:'PTS',reb:'REB',ast:'AST',min:'MIN'})[k]}</button></th>)}</tr></thead><tbody>{list.map(x=><tr key={x.id}><th><button className={x.id===p.id?'good':''} onClick={()=>setTag(x.id)}>{x.name}<small>{x.team} · {x.pos}</small></button></th><td>{x.logs.length}</td>{Object.keys(metrics).map(k=><td key={k}>{x[k].toFixed(1)}</td>)}</tr>)}</tbody></table></div>
- </>}</>;
+ const columns=statGroups[group];
+ return <section className="player-directory" aria-labelledby="player-directory-title">
+  <div className="section-top directory-header"><h2 id="player-directory-title">Player stats</h2><span className="section-label">Recent box scores</span></div>
+  <div className="directory-controls">
+   <div className="directory-toggle" role="group" aria-label="Team filter"><button aria-pressed={filter==='all'} onClick={()=>setFilter('all')}>Both teams</button>{teamOptions.map(t=><button key={t.code} aria-pressed={filter===t.code} onClick={()=>setFilter(t.code)}><Logo team={t} small/>{t.code}</button>)}</div>
+   <div className="directory-toggle" role="group" aria-label="Player view">{['Stats','Availability'].map(item=><button key={item} aria-pressed={view===item} onClick={()=>setView(item)}>{item}</button>)}</div>
+  </div>
+  {view==='Availability'?<AvailabilityReport items={shownReports} available={report!==null} time={game.analysis.injuryAt}/>:<>
+   <div className="stat-toolbar"><div className="directory-toggle" role="group" aria-label="Stat category">{Object.keys(statGroups).map(item=><button key={item} aria-pressed={group===item} onClick={()=>{setGroup(item);setSort(item==='Box score'?'pts':statGroups[item][0][0]);}}>{item}</button>)}</div></div>
+   {report?.length>0&&<div className="availability-key" aria-hidden="true"><span><AvailabilityBadge report={{status:'Out'}}/> Out</span><span><AvailabilityBadge report={{status:'Probable'}}/> Probable</span><span><AvailabilityBadge report={{status:'Questionable'}}/> Questionable</span></div>}
+   <p className="help directory-notice">{report===null?'Availability report unavailable for this matchup.':'A player without a badge has no listed status.'} Averages cover the recent games shown in G.</p>
+   {list.length?<table className="roster-table">
+    <thead><tr><th scope="col">Player</th>{columns.map(([id,short,label])=><th scope="col" key={id} aria-sort={sort===id?'descending':undefined}><button title={label} aria-pressed={sort===id} onClick={()=>setSort(id)}>{short}</button></th>)}</tr></thead>
+    <tbody>{list.map(player=>{
+     const id=player.team+':'+player.id;
+     const open=selected===id;
+     return <Fragment key={id}>
+      <tr className="roster-row"><th scope="row"><button className="roster-player" aria-expanded={open} onClick={()=>setSelected(open?null:id)}>
+       <PlayerPhoto id={player.id} name={player.name}/>
+       <span className="roster-identity"><span className="player-with-badge"><span>{player.name}</span><AvailabilityBadge report={reportedById.get(String(player.id))}/></span><small>{[player.team,player.pos,player.jersey?'#'+player.jersey:null].filter(Boolean).join(' · ')}</small></span>
+      </button></th>
+      {columns.map(([stat])=>{const value=rosterValue(player,stat);return <td key={stat} className={sort===stat?'sorted-stat':undefined}>{Number.isFinite(value)?(stat==='games'?value:value.toFixed(1)):'—'}</td>;})}</tr>
+      {open&&<tr className="roster-chart"><td colSpan={columns.length+1}><div className="panel projection-chart"><div className="section-top"><h3>{player.name}</h3><select aria-label="Player statistic" value={metric} onChange={e=>setMetric(e.target.value)}>{Object.entries(historyMetrics).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select></div>
+       <label className="milestone">Chart milestone <input type="number" min="0" max="150" step="any" value={threshold} placeholder="Optional" onChange={e=>{const v=e.target.value;if(v===''||Number(v)>=0&&Number(v)<=150){setThreshold(v);try{localStorage.setItem(key,v);}catch{}}}}/></label>
+       <Chart player={player} metric={metric} milestone={limit}/>
+      </div></td></tr>}
+     </Fragment>;
+    })}</tbody>
+   </table>:<p className="empty">Verified player logs are unavailable for this selection. Check Availability for listed players.</p>}
+   <ReportTime time={game.analysis.injuryAt}/>
+  </>}
+ </section>;
 }
 function TeamStats({game}) {
  const {away,home,h2h}=game.analysis;
@@ -235,7 +306,7 @@ function Detail({game,games,onOpen,onClose}) {
  <div className="tabs">{['Game','Team stats','Player stats'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
  {tab==='Game'&&<div className="detail-panels game-analysis"><section className="panel stat-panel"><div className="section-label">Team forecast</div><h2>{team?team.name+' · '+team.probability+'%':'Forecast unavailable'}</h2>{team?<><ul>{team.why.map(x=><li key={x}>{x}</li>)}</ul><p className="help">Estimated probability from the team model. Lineup changes can shift the matchup.</p>{team.result!=='pending'&&<p className={team.result==='correct'?'good':'bad'}>{indicators[team.result]} · Winner {team.actual??'unavailable'}</p>}</>:<p className="help">A forecast requires five verified recent games per team and a pre-tipoff snapshot.</p>}</section>
  <PlayerProjection game={game} player={player}/>
- <section className="panel stat-panel availability"><div className="section-label">ESPN matchup report</div><h3>Player availability</h3>{game.analysis.injuries?.length?game.analysis.injuries.map(p=><div className="form-row" key={p.id}><span>{p.name} · {p.team}</span><b className={p.out?'bad':'mixed'}>{p.status}</b></div>):<p className="help">{game.analysis.injuries?'No injuries listed in the available report.':'A recent availability report is unavailable.'}</p>}{game.analysis.injuryAt&&<p className="help">Checked {tipLabel(game.analysis.injuryAt)} PHT on {fmt(dateKey(game.analysis.injuryAt),{month:'short',day:'numeric'})}.</p>}</section></div>}
+ <AvailabilityReport items={game.analysis.injuries??[]} available={game.analysis.injuries!==null} time={game.analysis.injuryAt}/></div>}
  {tab==='Team stats'&&<TeamStats game={game}/>}
  {tab==='Player stats'&&<PlayerStats game={game}/>}
  <div className="sources"><a href={game.url} target="_blank" rel="noreferrer">{game.source} <Glyph name="external"/></a><a href="https://official.nba.com/nba-injury-report-2026-27-season/" target="_blank" rel="noreferrer">Official injury reports <Glyph name="external"/></a>{game.lockedAt&&<span>Forecast recorded {tipLabel(game.lockedAt)} PHT on {fmt(dateKey(game.lockedAt),{month:'short',day:'numeric'})}</span>}</div>

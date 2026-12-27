@@ -964,6 +964,1194 @@
           "source": "ESPN scoreboard"
         }
       ]
+    },
+    "2026-12-27": {
+      "at": "2026-12-27T10:27:20.189Z",
+      "games": [
+        {
+          "id": "401910195",
+          "espnId": "401910195",
+          "time": "2026-12-27T20:30Z",
+          "status": "scheduled",
+          "home": {
+            "code": "HOU",
+            "name": "Houston Rockets",
+            "nickname": "Rockets",
+            "record": "22-8",
+            "score": null
+          },
+          "away": {
+            "code": "OKC",
+            "name": "Oklahoma City Thunder",
+            "nickname": "Thunder",
+            "record": "17-14",
+            "score": null
+          },
+          "venue": "Toyota Center (Houston)",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910195/thunder-rockets",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910196",
+          "espnId": "401910196",
+          "time": "2026-12-27T23:00Z",
+          "status": "scheduled",
+          "home": {
+            "code": "CLE",
+            "name": "Cleveland Cavaliers",
+            "nickname": "Cavaliers",
+            "record": "14-17",
+            "score": null
+          },
+          "away": {
+            "code": "WAS",
+            "name": "Washington Wizards",
+            "nickname": "Wizards",
+            "record": "12-20",
+            "score": null
+          },
+          "venue": "Rocket Arena",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910196/wizards-cavaliers",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910197",
+          "espnId": "401910197",
+          "time": "2026-12-27T23:00Z",
+          "status": "scheduled",
+          "home": {
+            "code": "MIA",
+            "name": "Miami Heat",
+            "nickname": "Heat",
+            "record": "20-11",
+            "score": null
+          },
+          "away": {
+            "code": "CHA",
+            "name": "Charlotte Hornets",
+            "nickname": "Hornets",
+            "record": "12-18",
+            "score": null
+          },
+          "venue": "Kaseya Center",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910197/hornets-heat",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910198",
+          "espnId": "401910198",
+          "time": "2026-12-27T23:00Z",
+          "status": "scheduled",
+          "home": {
+            "code": "NYK",
+            "name": "New York Knicks",
+            "nickname": "Knicks",
+            "record": "15-16",
+            "score": null
+          },
+          "away": {
+            "code": "BKN",
+            "name": "Brooklyn Nets",
+            "nickname": "Nets",
+            "record": "12-19",
+            "score": null
+          },
+          "venue": "Madison Square Garden",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910198/nets-knicks",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910199",
+          "espnId": "401910199",
+          "time": "2026-12-27T23:00Z",
+          "status": "scheduled",
+          "home": {
+            "code": "ORL",
+            "name": "Orlando Magic",
+            "nickname": "Magic",
+            "record": "16-14",
+            "score": null
+          },
+          "away": {
+            "code": "MIL",
+            "name": "Milwaukee Bucks",
+            "nickname": "Bucks",
+            "record": "5-27",
+            "score": null
+          },
+          "venue": "Kia Center",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910199/bucks-magic",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910200",
+          "espnId": "401910200",
+          "time": "2026-12-27T23:00Z",
+          "status": "scheduled",
+          "home": {
+            "code": "SAC",
+            "name": "Sacramento Kings",
+            "nickname": "Kings",
+            "record": "4-25",
+            "score": null
+          },
+          "away": {
+            "code": "UTA",
+            "name": "Utah Jazz",
+            "nickname": "Jazz",
+            "record": "8-24",
+            "score": null
+          },
+          "venue": "Golden 1 Center",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910200/jazz-kings",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910201",
+          "espnId": "401910201",
+          "time": "2026-12-28T00:00Z",
+          "status": "scheduled",
+          "home": {
+            "code": "DET",
+            "name": "Detroit Pistons",
+            "nickname": "Pistons",
+            "record": "18-13",
+            "score": null
+          },
+          "away": {
+            "code": "POR",
+            "name": "Portland Trail Blazers",
+            "nickname": "Trail Blazers",
+            "record": "17-14",
+            "score": null
+          },
+          "venue": "Little Caesars Arena",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910201/trail-blazers-pistons",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910202",
+          "espnId": "401910202",
+          "time": "2026-12-28T00:00Z",
+          "status": "scheduled",
+          "home": {
+            "code": "SAS",
+            "name": "San Antonio Spurs",
+            "nickname": "Spurs",
+            "record": "27-6",
+            "score": null
+          },
+          "away": {
+            "code": "ATL",
+            "name": "Atlanta Hawks",
+            "nickname": "Hawks",
+            "record": "18-12",
+            "score": null
+          },
+          "venue": "Frost Bank Center",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910202/hawks-spurs",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910203",
+          "espnId": "401910203",
+          "time": "2026-12-28T01:00Z",
+          "status": "scheduled",
+          "home": {
+            "code": "DEN",
+            "name": "Denver Nuggets",
+            "nickname": "Nuggets",
+            "record": "17-12",
+            "score": null
+          },
+          "away": {
+            "code": "IND",
+            "name": "Indiana Pacers",
+            "nickname": "Pacers",
+            "record": "14-17",
+            "score": null
+          },
+          "venue": "Ball Arena",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910203/pacers-nuggets",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910204",
+          "espnId": "401910204",
+          "time": "2026-12-28T01:30Z",
+          "status": "scheduled",
+          "home": {
+            "code": "GSW",
+            "name": "Golden State Warriors",
+            "nickname": "Warriors",
+            "record": "15-16",
+            "score": null
+          },
+          "away": {
+            "code": "MIN",
+            "name": "Minnesota Timberwolves",
+            "nickname": "Timberwolves",
+            "record": "21-11",
+            "score": null
+          },
+          "venue": "Chase Center",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910204/timberwolves-warriors",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910205",
+          "espnId": "401910205",
+          "time": "2026-12-28T02:00Z",
+          "status": "scheduled",
+          "home": {
+            "code": "LAC",
+            "name": "LA Clippers",
+            "nickname": "Clippers",
+            "record": "6-24",
+            "score": null
+          },
+          "away": {
+            "code": "PHI",
+            "name": "Philadelphia 76ers",
+            "nickname": "76ers",
+            "record": "20-11",
+            "score": null
+          },
+          "venue": "Intuit Dome",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910205/76ers-clippers",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910206",
+          "espnId": "401910206",
+          "time": "2026-12-28T02:00Z",
+          "status": "scheduled",
+          "home": {
+            "code": "LAL",
+            "name": "Los Angeles Lakers",
+            "nickname": "Lakers",
+            "record": "23-8",
+            "score": null
+          },
+          "away": {
+            "code": "MEM",
+            "name": "Memphis Grizzlies",
+            "nickname": "Grizzlies",
+            "record": "22-11",
+            "score": null
+          },
+          "venue": "crypto.com Arena",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910206/grizzlies-lakers",
+          "source": "ESPN scoreboard"
+        }
+      ]
+    }
+  },
+  "previews": {
+    "401910195": {
+      "at": "2026-12-27T09:45:07.861Z",
+      "series": [
+        {
+          "id": "401909902",
+          "time": "2026-11-01T00:30:00Z",
+          "away": {
+            "code": "OKC",
+            "name": "Oklahoma City Thunder",
+            "nickname": "Thunder",
+            "score": 98
+          },
+          "home": {
+            "code": "HOU",
+            "name": "Houston Rockets",
+            "nickname": "Rockets",
+            "score": 119
+          },
+          "status": "final"
+        }
+      ],
+      "injuries": [
+        {
+          "id": "4222252",
+          "name": "Isaiah Hartenstein",
+          "team": "Oklahoma City Thunder",
+          "status": "Out",
+          "out": true,
+          "reason": "Back"
+        },
+        {
+          "id": "4432823",
+          "name": "Jaylin Williams",
+          "team": "Oklahoma City Thunder",
+          "status": "Out",
+          "out": true,
+          "reason": "Illness"
+        },
+        {
+          "id": "2991350",
+          "name": "Alex Caruso",
+          "team": "Oklahoma City Thunder",
+          "status": "Out",
+          "out": true,
+          "reason": "Ankle"
+        },
+        {
+          "id": "4278073",
+          "name": "Shai Gilgeous-Alexander",
+          "team": "Oklahoma City Thunder",
+          "status": "Out",
+          "out": true,
+          "reason": "Ankle"
+        },
+        {
+          "id": "4900671",
+          "name": "Ajay Mitchell",
+          "team": "Oklahoma City Thunder",
+          "status": "OFS",
+          "out": false,
+          "reason": "Knee"
+        },
+        {
+          "id": "4432639",
+          "name": "Jabari Smith Jr.",
+          "team": "Houston Rockets",
+          "status": "GTD",
+          "out": false,
+          "reason": "Ankle"
+        }
+      ]
+    },
+    "401910196": {
+      "at": "2026-12-27T10:27:22.486Z",
+      "series": [
+        {
+          "id": "401909882",
+          "time": "2026-10-28T23:00:00Z",
+          "away": {
+            "code": "WAS",
+            "name": "Washington Wizards",
+            "nickname": "Wizards",
+            "score": 111
+          },
+          "home": {
+            "code": "CLE",
+            "name": "Cleveland Cavaliers",
+            "nickname": "Cavaliers",
+            "score": 121
+          },
+          "status": "final"
+        },
+        {
+          "id": "401910174",
+          "time": "2026-12-24T00:00:00Z",
+          "away": {
+            "code": "WAS",
+            "name": "Washington Wizards",
+            "nickname": "Wizards",
+            "score": 112
+          },
+          "home": {
+            "code": "CLE",
+            "name": "Cleveland Cavaliers",
+            "nickname": "Cavaliers",
+            "score": 125
+          },
+          "status": "final"
+        }
+      ],
+      "injuries": [
+        {
+          "id": "5174563",
+          "name": "Kyshawn George",
+          "team": "Washington Wizards",
+          "status": "GTD",
+          "out": false,
+          "reason": "Groin"
+        },
+        {
+          "id": "6583",
+          "name": "Anthony Davis",
+          "team": "Washington Wizards",
+          "status": "GTD",
+          "out": false,
+          "reason": "Back"
+        },
+        {
+          "id": "4997537",
+          "name": "Tristan Vukcevic",
+          "team": "Washington Wizards",
+          "status": "Out",
+          "out": true,
+          "reason": "Hip"
+        },
+        {
+          "id": "4432907",
+          "name": "Justin Champagnie",
+          "team": "Washington Wizards",
+          "status": "Out",
+          "out": true,
+          "reason": "Foot"
+        },
+        {
+          "id": "4606840",
+          "name": "Jamir Watkins",
+          "team": "Washington Wizards",
+          "status": "Out",
+          "out": true,
+          "reason": "Knee"
+        },
+        {
+          "id": "4683747",
+          "name": "Jaylon Tyson",
+          "team": "Cleveland Cavaliers",
+          "status": "Out",
+          "out": true,
+          "reason": "Ankle"
+        },
+        {
+          "id": "5106268",
+          "name": "Nae'Qwan Tomlin",
+          "team": "Cleveland Cavaliers",
+          "status": "Out",
+          "out": true,
+          "reason": "Back"
+        }
+      ]
+    },
+    "401910197": {
+      "at": "2026-12-27T10:27:24.807Z",
+      "series": [
+        {
+          "id": "401909853",
+          "time": "2026-10-24T22:00:00Z",
+          "away": {
+            "code": "CHA",
+            "name": "Charlotte Hornets",
+            "nickname": "Hornets",
+            "score": 115
+          },
+          "home": {
+            "code": "MIA",
+            "name": "Miami Heat",
+            "nickname": "Heat",
+            "score": 110
+          },
+          "status": "final"
+        }
+      ],
+      "injuries": [
+        {
+          "id": "4433249",
+          "name": "Moussa Diabate",
+          "team": "Charlotte Hornets",
+          "status": "GTD",
+          "out": false,
+          "reason": "Concussion"
+        },
+        {
+          "id": "3135045",
+          "name": "Grayson Allen",
+          "team": "Charlotte Hornets",
+          "status": "GTD",
+          "out": false,
+          "reason": "Knee"
+        },
+        {
+          "id": "4395651",
+          "name": "Coby White",
+          "team": "Charlotte Hornets",
+          "status": "GTD",
+          "out": false,
+          "reason": "Groin"
+        },
+        {
+          "id": "5061575",
+          "name": "Kon Knueppel",
+          "team": "Charlotte Hornets",
+          "status": "Out",
+          "out": true,
+          "reason": "Hamstring"
+        }
+      ]
+    },
+    "401910198": {
+      "at": "2026-12-27T09:45:07.630Z",
+      "series": [
+        {
+          "id": "401909910",
+          "time": "2026-11-03T00:30:00Z",
+          "away": {
+            "code": "BKN",
+            "name": "Brooklyn Nets",
+            "nickname": "Nets",
+            "score": 90
+          },
+          "home": {
+            "code": "NYK",
+            "name": "New York Knicks",
+            "nickname": "Knicks",
+            "score": 103
+          },
+          "status": "final"
+        }
+      ],
+      "injuries": [
+        {
+          "id": "5279130",
+          "name": "Nolan Traore",
+          "team": "Brooklyn Nets",
+          "status": "Out",
+          "out": true,
+          "reason": "Hamstring"
+        },
+        {
+          "id": "5289900",
+          "name": "Mohamed Diawara",
+          "team": "New York Knicks",
+          "status": "Out",
+          "out": true,
+          "reason": "Calf"
+        },
+        {
+          "id": "3914044",
+          "name": "Landry Shamet",
+          "team": "New York Knicks",
+          "status": "GTD",
+          "out": false,
+          "reason": "Calf"
+        },
+        {
+          "id": "4431823",
+          "name": "Miles McBride",
+          "team": "New York Knicks",
+          "status": "Out",
+          "out": true,
+          "reason": "Groin"
+        }
+      ]
+    },
+    "401910199": {
+      "at": "2026-12-27T09:45:07.823Z",
+      "series": [
+        {
+          "id": "401909297",
+          "time": "2026-11-14T00:00:00Z",
+          "away": {
+            "code": "MIL",
+            "name": "Milwaukee Bucks",
+            "nickname": "Bucks",
+            "score": 99
+          },
+          "home": {
+            "code": "ORL",
+            "name": "Orlando Magic",
+            "nickname": "Magic",
+            "score": 107
+          },
+          "status": "final"
+        }
+      ],
+      "injuries": [
+        {
+          "id": "3134907",
+          "name": "Kyle Kuzma",
+          "team": "Milwaukee Bucks",
+          "status": "Out",
+          "out": true,
+          "reason": "Abdomen"
+        },
+        {
+          "id": "2991043",
+          "name": "Caris LeVert",
+          "team": "Milwaukee Bucks",
+          "status": "GTD",
+          "out": false,
+          "reason": "Knee"
+        },
+        {
+          "id": "4997526",
+          "name": "Ousmane Dieng",
+          "team": "Milwaukee Bucks",
+          "status": "Out",
+          "out": true,
+          "reason": "Finger"
+        },
+        {
+          "id": "5105623",
+          "name": "Kel'el Ware",
+          "team": "Milwaukee Bucks",
+          "status": "GTD",
+          "out": false,
+          "reason": "Hamstring"
+        },
+        {
+          "id": "4432848",
+          "name": "Jaime Jaquez Jr.",
+          "team": "Milwaukee Bucks",
+          "status": "Out",
+          "out": true,
+          "reason": "Ankle"
+        },
+        {
+          "id": "5239561",
+          "name": "Jase Richardson",
+          "team": "Orlando Magic",
+          "status": "GTD",
+          "out": false,
+          "reason": "Concussion"
+        },
+        {
+          "id": "4397140",
+          "name": "Kevin Porter Jr.",
+          "team": "Orlando Magic",
+          "status": "GTD",
+          "out": false,
+          "reason": "Hip"
+        },
+        {
+          "id": "4566434",
+          "name": "Franz Wagner",
+          "team": "Orlando Magic",
+          "status": "Out",
+          "out": true,
+          "reason": "Ankle"
+        },
+        {
+          "id": "4432573",
+          "name": "Paolo Banchero",
+          "team": "Orlando Magic",
+          "status": "Out",
+          "out": true,
+          "reason": "Ankle"
+        },
+        {
+          "id": "4348700",
+          "name": "Goga Bitadze",
+          "team": "Orlando Magic",
+          "status": "OFS",
+          "out": false,
+          "reason": "Pectoral"
+        }
+      ]
+    },
+    "401910200": {
+      "at": "2026-12-27T09:45:07.286Z",
+      "series": [],
+      "injuries": [
+        {
+          "id": "3102530",
+          "name": "Jusuf Nurkic",
+          "team": "Utah Jazz",
+          "status": "Out",
+          "out": true,
+          "reason": "Foot"
+        },
+        {
+          "id": "4432811",
+          "name": "Josh Green",
+          "team": "Utah Jazz",
+          "status": "Out",
+          "out": true,
+          "reason": "Ankle"
+        },
+        {
+          "id": "5041955",
+          "name": "Darryn Peterson",
+          "team": "Utah Jazz",
+          "status": "Out",
+          "out": true,
+          "reason": "Groin"
+        },
+        {
+          "id": "4395650",
+          "name": "Leaky Black",
+          "team": "Sacramento Kings",
+          "status": "Out",
+          "out": true,
+          "reason": "Ankle"
+        },
+        {
+          "id": "4594327",
+          "name": "Keegan Murray",
+          "team": "Sacramento Kings",
+          "status": "Out",
+          "out": true,
+          "reason": "Ankle"
+        },
+        {
+          "id": "3907387",
+          "name": "Ben Simmons",
+          "team": "Sacramento Kings",
+          "status": "OFS",
+          "out": false,
+          "reason": "Achilles"
+        }
+      ]
+    },
+    "401910201": {
+      "at": "2026-12-27T09:45:06.935Z",
+      "series": [],
+      "injuries": [
+        {
+          "id": "6606",
+          "name": "Damian Lillard",
+          "team": "Portland Trail Blazers",
+          "status": "Out",
+          "out": true,
+          "reason": "Calf"
+        },
+        {
+          "id": "4578893",
+          "name": "Vit Krejci",
+          "team": "Portland Trail Blazers",
+          "status": "Out",
+          "out": true,
+          "reason": "Ankle"
+        },
+        {
+          "id": "4914336",
+          "name": "Shaedon Sharpe",
+          "team": "Portland Trail Blazers",
+          "status": "Out",
+          "out": true,
+          "reason": "Knee"
+        },
+        {
+          "id": "3908845",
+          "name": "John Collins",
+          "team": "Detroit Pistons",
+          "status": "GTD",
+          "out": false,
+          "reason": "Ankle"
+        },
+        {
+          "id": "4432166",
+          "name": "Cade Cunningham",
+          "team": "Detroit Pistons",
+          "status": "Out",
+          "out": true,
+          "reason": "Knee"
+        },
+        {
+          "id": "4433621",
+          "name": "Jalen Duren",
+          "team": "Detroit Pistons",
+          "status": "GTD",
+          "out": false,
+          "reason": "Hamstring"
+        },
+        {
+          "id": "2990962",
+          "name": "Taurean Prince",
+          "team": "Detroit Pistons",
+          "status": "Out",
+          "out": true,
+          "reason": "Knee"
+        }
+      ]
+    },
+    "401910202": {
+      "at": "2026-12-27T09:45:08.838Z",
+      "series": [],
+      "injuries": [
+        {
+          "id": "4397183",
+          "name": "Aaron Wiggins",
+          "team": "Atlanta Hawks",
+          "status": "Out",
+          "out": true,
+          "reason": "Achilles"
+        },
+        {
+          "id": "4712863",
+          "name": "Mouhamed Gueye",
+          "team": "Atlanta Hawks",
+          "status": "Out",
+          "out": true,
+          "reason": "Foot"
+        },
+        {
+          "id": "2490149",
+          "name": "CJ McCollum",
+          "team": "Atlanta Hawks",
+          "status": "Out",
+          "out": true,
+          "reason": "Calf"
+        },
+        {
+          "id": "4701230",
+          "name": "Jalen Johnson",
+          "team": "Atlanta Hawks",
+          "status": "Out",
+          "out": true,
+          "reason": "Ankle"
+        },
+        {
+          "id": "4873201",
+          "name": "Asa Newell",
+          "team": "Atlanta Hawks",
+          "status": "Out",
+          "out": true,
+          "reason": "Toe"
+        },
+        {
+          "id": "5104157",
+          "name": "Victor Wembanyama",
+          "team": "San Antonio Spurs",
+          "status": "GTD",
+          "out": false,
+          "reason": "Ankle"
+        },
+        {
+          "id": "5105337",
+          "name": "Maliq Brown",
+          "team": "San Antonio Spurs",
+          "status": "GTD",
+          "out": false,
+          "reason": "Lower Leg"
+        },
+        {
+          "id": "5101845",
+          "name": "Jayden Quaintance",
+          "team": "San Antonio Spurs",
+          "status": "Out",
+          "out": true,
+          "reason": "Knee"
+        },
+        {
+          "id": "4066259",
+          "name": "De'Aaron Fox",
+          "team": "San Antonio Spurs",
+          "status": "Out",
+          "out": true,
+          "reason": "Hamstring"
+        },
+        {
+          "id": "4395723",
+          "name": "Keldon Johnson",
+          "team": "San Antonio Spurs",
+          "status": "Out",
+          "out": true,
+          "reason": "Hamstring"
+        }
+      ]
+    },
+    "401910203": {
+      "at": "2026-12-27T10:27:26.798Z",
+      "series": [
+        {
+          "id": "401909938",
+          "time": "2026-11-07T22:00:00Z",
+          "away": {
+            "code": "IND",
+            "name": "Indiana Pacers",
+            "nickname": "Pacers",
+            "score": 102
+          },
+          "home": {
+            "code": "DEN",
+            "name": "Denver Nuggets",
+            "nickname": "Nuggets",
+            "score": 114
+          },
+          "status": "final"
+        }
+      ],
+      "injuries": [
+        {
+          "id": "4396993",
+          "name": "Tyrese Haliburton",
+          "team": "Indiana Pacers",
+          "status": "Out",
+          "out": true,
+          "reason": "Hamstring"
+        },
+        {
+          "id": "4592829",
+          "name": "Quenton Jackson",
+          "team": "Indiana Pacers",
+          "status": "Out",
+          "out": true,
+          "reason": "Foot"
+        },
+        {
+          "id": "4433076",
+          "name": "Ben Sheppard",
+          "team": "Indiana Pacers",
+          "status": "Out",
+          "out": true,
+          "reason": "Knee"
+        },
+        {
+          "id": "4698719",
+          "name": "Trevon Brazile",
+          "team": "Denver Nuggets",
+          "status": "Out",
+          "out": true,
+          "reason": "Thumb"
+        },
+        {
+          "id": "4066648",
+          "name": "Rui Hachimura",
+          "team": "Denver Nuggets",
+          "status": "GTD",
+          "out": false,
+          "reason": "Illness"
+        },
+        {
+          "id": "4592427",
+          "name": "Spencer Jones",
+          "team": "Denver Nuggets",
+          "status": "GTD",
+          "out": false,
+          "reason": "Thumb"
+        },
+        {
+          "id": "3978",
+          "name": "DeMar DeRozan",
+          "team": "Denver Nuggets",
+          "status": "Out",
+          "out": true,
+          "reason": "Personal"
+        }
+      ]
+    },
+    "401910204": {
+      "at": "2026-12-27T10:27:26.794Z",
+      "series": [
+        {
+          "id": "401909888",
+          "time": "2026-10-29T00:00:00Z",
+          "away": {
+            "code": "MIN",
+            "name": "Minnesota Timberwolves",
+            "nickname": "Timberwolves",
+            "score": 114
+          },
+          "home": {
+            "code": "GSW",
+            "name": "Golden State Warriors",
+            "nickname": "Warriors",
+            "score": 119
+          },
+          "status": "final"
+        }
+      ],
+      "injuries": [
+        {
+          "id": "4432847",
+          "name": "Terrence Shannon Jr.",
+          "team": "Minnesota Timberwolves",
+          "status": "Out",
+          "out": true,
+          "reason": "Wrist"
+        },
+        {
+          "id": "4592492",
+          "name": "Bones Hyland",
+          "team": "Minnesota Timberwolves",
+          "status": "Out",
+          "out": true,
+          "reason": "Ankle"
+        },
+        {
+          "id": "3934673",
+          "name": "Donte DiVincenzo",
+          "team": "Minnesota Timberwolves",
+          "status": "Out",
+          "out": true,
+          "reason": "Achilles"
+        },
+        {
+          "id": "4433247",
+          "name": "Jonathan Kuminga",
+          "team": "Minnesota Timberwolves",
+          "status": "GTD",
+          "out": false,
+          "reason": "Foot"
+        },
+        {
+          "id": "4432247",
+          "name": "Jaylen Clark",
+          "team": "Minnesota Timberwolves",
+          "status": "Out",
+          "out": true,
+          "reason": "Hamstring"
+        },
+        {
+          "id": "4066436",
+          "name": "De'Anthony Melton",
+          "team": "Golden State Warriors",
+          "status": "Out",
+          "out": true,
+          "reason": "Knee"
+        },
+        {
+          "id": "3975",
+          "name": "Stephen Curry",
+          "team": "Golden State Warriors",
+          "status": "GTD",
+          "out": false,
+          "reason": "Elbow"
+        },
+        {
+          "id": "4432171",
+          "name": "Moses Moody",
+          "team": "Golden State Warriors",
+          "status": "Out",
+          "out": true,
+          "reason": "Knee"
+        },
+        {
+          "id": "6430",
+          "name": "Jimmy Butler III",
+          "team": "Golden State Warriors",
+          "status": "Out",
+          "out": true,
+          "reason": "Knee"
+        },
+        {
+          "id": "3102531",
+          "name": "Kristaps Porzingis",
+          "team": "Golden State Warriors",
+          "status": "Out",
+          "out": true,
+          "reason": "Illness"
+        }
+      ]
+    },
+    "401910205": {
+      "at": "2026-12-27T10:27:25.952Z",
+      "series": [],
+      "injuries": [
+        {
+          "id": "3059318",
+          "name": "Joel Embiid",
+          "team": "Philadelphia 76ers",
+          "status": "GTD",
+          "out": false,
+          "reason": "Ankle"
+        },
+        {
+          "id": "4871141",
+          "name": "Ariel Hukporti",
+          "team": "Philadelphia 76ers",
+          "status": "OFS",
+          "out": false,
+          "reason": "Achilles"
+        },
+        {
+          "id": "4396907",
+          "name": "Darius Garland",
+          "team": "LA Clippers",
+          "status": "GTD",
+          "out": false,
+          "reason": "Ankle"
+        },
+        {
+          "id": "4432170",
+          "name": "Isaiah Jackson",
+          "team": "LA Clippers",
+          "status": "Out",
+          "out": true,
+          "reason": "Illness"
+        },
+        {
+          "id": "6580",
+          "name": "Bradley Beal",
+          "team": "LA Clippers",
+          "status": "Out",
+          "out": true,
+          "reason": "Knee"
+        },
+        {
+          "id": "4396818",
+          "name": "Jordan Miller",
+          "team": "LA Clippers",
+          "status": "Out",
+          "out": true,
+          "reason": "Shoulder"
+        }
+      ]
+    },
+    "401910206": {
+      "at": "2026-12-27T10:27:26.790Z",
+      "series": [
+        {
+          "id": "401910051",
+          "time": "2026-11-29T21:00:00Z",
+          "away": {
+            "code": "MEM",
+            "name": "Memphis Grizzlies",
+            "nickname": "Grizzlies",
+            "score": 95
+          },
+          "home": {
+            "code": "LAL",
+            "name": "Los Angeles Lakers",
+            "nickname": "Lakers",
+            "score": 103
+          },
+          "status": "final"
+        }
+      ],
+      "injuries": [
+        {
+          "id": "4593016",
+          "name": "Quinten Post",
+          "team": "Memphis Grizzlies",
+          "status": "GTD",
+          "out": false,
+          "reason": "Ankle"
+        },
+        {
+          "id": "5231919",
+          "name": "Karim Lopez",
+          "team": "Memphis Grizzlies",
+          "status": "Out",
+          "out": true,
+          "reason": "Hamstring"
+        },
+        {
+          "id": "4596528",
+          "name": "Lawson Lovering",
+          "team": "Memphis Grizzlies",
+          "status": "GTD",
+          "out": false,
+          "reason": "Toe"
+        },
+        {
+          "id": "4065733",
+          "name": "Ty Jerome",
+          "team": "Memphis Grizzlies",
+          "status": "Out",
+          "out": true,
+          "reason": "Hamstring"
+        },
+        {
+          "id": "5105550",
+          "name": "GG Jackson",
+          "team": "Memphis Grizzlies",
+          "status": "Out",
+          "out": true,
+          "reason": "Foot"
+        },
+        {
+          "id": "5113969",
+          "name": "Cameron Carr",
+          "team": "Los Angeles Lakers",
+          "status": "GTD",
+          "out": false,
+          "reason": "Hip"
+        },
+        {
+          "id": "3945274",
+          "name": "Luka Doncic",
+          "team": "Los Angeles Lakers",
+          "status": "GTD",
+          "out": false,
+          "reason": "Quadriceps"
+        }
+      ]
     }
   }
 }

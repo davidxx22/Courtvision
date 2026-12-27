@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import snapshot from '../lib/snapshot.json' with {type:'json'};
 import { dateKey, tipLabel, summary } from '../lib/shared.mjs';
-import { analyze, settle } from '../lib/analysis.mjs';
+import { analyze, settle, summarizeAdvanced } from '../lib/analysis.mjs';
 import { board, sync } from '../lib/board.mjs';
+import { playerAvailability } from '../lib/player-availability.mjs';
 
 test('NBA Christmas games appear as December 26 in Manila',()=>{
   const slate=snapshot.days['20261225'];
@@ -52,8 +53,33 @@ test('the Vercel phone preview serves saved results without enabling writes or n
     assert.equal(slate.canRefresh,false);
     assert.equal(slate.pushKey,null);
     assert.equal((await sync()).refreshed,false);
+    const december28=await board('2026-12-28');
+    const thunder=december28.games.find(g=>g.away.code==='OKC'&&g.home.code==='HOU');
+    assert.ok(thunder.analysis.injuries.some(p=>p.name==='Shai Gilgeous-Alexander'&&playerAvailability(p)?.mark==='O'));
+    assert.ok(thunder.analysis.players.some(p=>p.team==='OKC'&&Number.isFinite(p.advanced.fg)));
   } finally {
     if(prior===undefined) delete process.env.COURTVISION_SAVED_PREVIEW;
     else process.env.COURTVISION_SAVED_PREVIEW=prior;
   }
+});
+
+test('availability badges distinguish explicit statuses and omit unreported players',()=>{
+  assert.equal(playerAvailability({status:'Out'}).mark,'O');
+  assert.equal(playerAvailability({status:'OFS'}).label,'Out for season');
+  assert.equal(playerAvailability({statusCode:'P'}).mark,'P');
+  assert.equal(playerAvailability({status:'Questionable'}).mark,'Q');
+  assert.equal(playerAvailability({status:'GTD'}).label,'Game-time decision');
+  assert.equal(playerAvailability(null),null);
+});
+
+test('shooting percentages use total attempts and missing stats stay unknown',()=>{
+  const stats=summarizeAdvanced([
+    {stl:1,blk:0,to:2,fg:[3,10],three:[1,3],ft:[0,0]},
+    {stl:2,blk:1,to:1,fg:[2,2],three:[0,1],ft:[0,0]}
+  ]);
+  assert.equal(stats.fg,41.7);
+  assert.equal(stats.threePct,25);
+  assert.equal(stats.threeMade,.5);
+  assert.equal(stats.ft,null);
+  assert.equal(summarizeAdvanced([undefined,{stl:0}]).stl,null);
 });
