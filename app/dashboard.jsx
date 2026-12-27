@@ -188,6 +188,11 @@ function PlayerProjection({game,player}) {
  const [input,setInput]=useState('');
  const [error,setError]=useState('');
  const [now,setNow]=useState(null);
+ const [screenshotStat,setScreenshotStat]=useState('');
+ const [screenshotUrl,setScreenshotUrl]=useState(null);
+ const [reading,setReading]=useState(false);
+ const [scanMessage,setScanMessage]=useState('');
+ useEffect(()=>()=>{if(screenshotUrl)URL.revokeObjectURL(screenshotUrl);},[screenshotUrl]);
  useEffect(()=>{
   try{
    const saved=JSON.parse(localStorage.getItem(storageKey));
@@ -221,20 +226,66 @@ function PlayerProjection({game,player}) {
   setError('');
   try{localStorage.setItem(storageKey,JSON.stringify({input,checkedAt:next.checkedAt}));}catch{}
  }
+ async function importScreenshot(event){
+  const file=event.currentTarget.files?.[0];
+  event.currentTarget.value='';
+  if(!file)return;
+  setError('');
+  setScanMessage('');
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>12*1024*1024){
+   setError('Choose a PNG, JPEG, or WebP screenshot up to 12 MB.');
+   return;
+  }
+  setScreenshotUrl(URL.createObjectURL(file));
+  setReading(true);
+  setScanMessage('Loading screenshot reader…');
+  try{
+   const {readMarketScreenshot}=await import('../lib/read-market-screenshot.mjs');
+   const rows=await readMarketScreenshot(file,game.analysis.players.map(p=>p.name),screenshotStat,
+    percent=>setScanMessage('Reading screenshot… '+percent+'%'));
+   if(!rows.length){
+    setScanMessage('');
+    setError('No complete lines found. Try a crop with full player names, the stat heading, and the Over/Under numbers.');
+    return;
+   }
+   setInput(previous=>[...new Set([...previous.split(/\r?\n/).map(row=>row.trim()).filter(Boolean),...rows])].join('\n'));
+   setScanMessage(rows.length+' '+(rows.length===1?'line found':'lines found')+'. Check against the screenshot, then select Rank listed lines.');
+  }catch{
+   setScanMessage('');
+   setError('Couldn’t read this screenshot. Try a clearer image or enter the lines below.');
+  }finally{
+   setReading(false);
+  }
+ }
  return <section className="panel stat-panel player-projection">
   <div className="section-label">Player projection</div>
   {selection?<PlayerForecast game={game} player={selection}/>:<><h2>Projection unavailable</h2><p className="help">{explanation}</p></>}
   {upcoming&&!automatic&&<details className="history-disclosure market-entry">
-   <summary>Enter 1xBet lines</summary>
-   <p className="help">Enter current points, rebounds, or assists lines for this game. Use “both” when both sides are listed.</p>
+   <summary>Import or enter 1xBet lines</summary>
+   <p className="help">Use a screenshot of this game’s full-game points, rebounds, or assists markets. Images are read on your device.</p>
    <a href={oneXBetNbaUrl} target="_blank" rel="noreferrer">1xBet NBA markets <Glyph name="external"/></a>
    <form onSubmit={applyLines}>
+    <div className="market-import">
+     <label>Stat if the heading is cropped
+      <select value={screenshotStat} onChange={event=>setScreenshotStat(event.target.value)} disabled={reading}>
+       <option value="">Auto-detect</option>
+       <option value="points">Points</option><option value="rebounds">Rebounds</option><option value="assists">Assists</option>
+      </select>
+     </label>
+     <label>Import screenshot
+      <input type="file" accept="image/png,image/jpeg,image/webp" onChange={importScreenshot} disabled={reading}/>
+     </label>
+    </div>
+    {scanMessage&&<p className="help" role="status">{scanMessage}</p>}
+    {screenshotUrl&&<details className="history-disclosure market-screenshot"><summary>View screenshot</summary>
+     <img src={screenshotUrl} alt="Imported 1xBet player markets"/>
+    </details>}
     <label htmlFor="matchup-markets">Listed player markets</label>
     <textarea id="matchup-markets" value={input} onChange={event=>setInput(event.target.value)} maxLength={12000} rows={3}
      placeholder="Player Name | rebounds | 8.5 | both" aria-describedby="matchup-markets-format" required/>
     <p className="help" id="matchup-markets-format">Use one row per line. Separate the player, stat, number, and side with |. Each entry can be ranked for 15 minutes.</p>
     {error&&<p role="alert" className="bad">{error}</p>}
-    <button type="submit" className="text-button">Rank listed lines</button>
+    <button type="submit" className="text-button" disabled={reading}>Rank listed lines</button>
    </form>
   </details>}
  </section>;

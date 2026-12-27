@@ -2,6 +2,7 @@ node_modules/
 .next/
 data/
 work/
+public/ocr/
 .env*
 !.env.example
 *.tsbuildinfo

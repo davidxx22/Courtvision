@@ -7,6 +7,7 @@ import { analyze, hitsStatLine, rankPlayerMarkets, settle, summarizeAdvanced } f
 import { board, sync } from '../lib/board.mjs';
 import { canProjectPlayer, playerAvailability } from '../lib/player-availability.mjs';
 import { parseEnteredMarkets } from '../lib/player-markets.mjs';
+import { screenshotMarketRows, screenshotTextLines } from '../lib/market-screenshot.mjs';
 import { readOneXBetMarkets } from '../lib/one-x-bet.mjs';
 
 test('NBA Christmas games appear as December 26 in Manila',()=>{
@@ -70,6 +71,35 @@ test('a listed player and side use the exact line and unlisted players cannot be
   assert.equal(rankPlayerMarkets(game,detail,{...market,checkedAt:now-16*60000},now),null);
   assert.equal(rankPlayerMarkets(game,detail,market,Date.parse(game.time)),null);
   assert.ok(parseEnteredMarkets('Naz Reid | rebounds | 8.25 | both',now).error);
+});
+
+test('screenshot import preserves listed numbers and sides and skips ambiguous player rows',()=>{
+  const names=['Naz Reid','Jabari Smith Jr.','Fred VanVleet'];
+  const text=`Player Rebounds
+Naz Reid
+Over (8.5) 1.90 Under (8.5) 1.86
+Unlisted Player
+Over (5.5) 1.92
+Jabari Smith Jr.
+O 6,5 1.93
+Player Points + Assists
+Fred VanVleet Under (18.5) 1.90`;
+  assert.deepEqual(screenshotMarketRows(text,names),['Naz Reid | rebounds | 8.5 | both','Jabari Smith Jr. | rebounds | 6.5 | over']);
+  assert.deepEqual(screenshotMarketRows('Naz Reid U (8.5) 1.86',names,'rebounds'),['Naz Reid | rebounds | 8.5 | under']);
+  assert.deepEqual(screenshotMarketRows('Naz Reid U (8.5) 1.86',names),[]);
+  assert.deepEqual(screenshotMarketRows('Rebounds\nNaz Reid Under 1.83',names),[]);
+  assert.deepEqual(screenshotMarketRows('1st quarter rebounds\nNaz Reid Over (3.5)',names,'rebounds'),[]);
+});
+
+test('screenshot import combines text at the same height across columns',()=>{
+  const word=(text,x0,y0)=>({text,bbox:{x0,y0,y1:y0+16}});
+  const blocks=[{paragraphs:[{lines:[{words:[
+    word('Rebounds',10,20),word('Reid',54,62),word('Naz',10,62),
+    word('Under',230,64),word('(8.5)',290,63)
+  ]}]}]}];
+  const rows=screenshotTextLines(blocks);
+  assert.equal(rows,'Rebounds\nNaz Reid Under (8.5)');
+  assert.deepEqual(screenshotMarketRows(rows,['Naz Reid']),['Naz Reid | rebounds | 8.5 | under']);
 });
 
 test('the data feed maps only the matching NBA fixture and main 1xBet prop',async t=>{
