@@ -1,0 +1,969 @@
+{
+  "entries": {
+    "SAS-NYK-2026-12-26": {
+      "key": "SAS-NYK-2026-12-26",
+      "date": "2026-12-26",
+      "createdAt": "2026-12-25T14:07:45.161Z",
+      "game": {
+        "id": "401909097",
+        "espnId": "401909097",
+        "time": "2026-12-25T17:00Z",
+        "status": "scheduled",
+        "home": {
+          "code": "NYK",
+          "name": "New York Knicks",
+          "nickname": "Knicks",
+          "record": "15-15",
+          "score": null
+        },
+        "away": {
+          "code": "SAS",
+          "name": "San Antonio Spurs",
+          "nickname": "Spurs",
+          "record": "26-6",
+          "score": null
+        },
+        "venue": "Madison Square Garden",
+        "url": "https://www.nba.com/game/sas-vs-nyk-0022600010",
+        "source": "NBA Christmas schedule + ESPN records",
+        "nbaId": "0022600010"
+      },
+      "team": {
+        "code": "SAS",
+        "name": "Spurs",
+        "probability": 65,
+        "why": [
+          "Spurs have a +7.1 average scoring margin over 7 games. Knicks are at -1.6 over 7.",
+          "Knicks have home court. Estimated rest since each team’s last game is 0 days at home and 0 on the road.",
+          "Head-to-head results are unavailable in the current data window."
+        ],
+        "result": "correct",
+        "actual": "SAS"
+      },
+      "player": {
+        "id": "4845367",
+        "name": "Stephon Castle",
+        "team": "SAS",
+        "pos": "G",
+        "logs": [
+          {
+            "id": "401910176",
+            "time": "2026-12-24T00:30Z",
+            "opponent": "BKN",
+            "pts": 14,
+            "reb": 1,
+            "ast": 7,
+            "min": 33
+          },
+          {
+            "id": "401910166",
+            "time": "2026-12-22T01:00Z",
+            "opponent": "MIL",
+            "pts": 25,
+            "reb": 3,
+            "ast": 6,
+            "min": 31
+          },
+          {
+            "id": "401910155",
+            "time": "2026-12-21T00:00Z",
+            "opponent": "NOP",
+            "pts": 16,
+            "reb": 4,
+            "ast": 9,
+            "min": 32
+          },
+          {
+            "id": "401910123",
+            "time": "2026-12-17T00:30Z",
+            "opponent": "TOR",
+            "pts": 21,
+            "reb": 2,
+            "ast": 8,
+            "min": 28
+          },
+          {
+            "id": "401910115",
+            "time": "2026-12-16T01:00Z",
+            "opponent": "CLE",
+            "pts": 23,
+            "reb": 6,
+            "ast": 14,
+            "min": 36
+          },
+          {
+            "id": "401910102",
+            "time": "2026-12-14T00:00Z",
+            "opponent": "LAC",
+            "pts": 17,
+            "reb": 6,
+            "ast": 6,
+            "min": 40
+          }
+        ],
+        "pts": 19.3,
+        "reb": 3.7,
+        "ast": 8.3,
+        "min": 33.3,
+        "opponent": "NYK",
+        "estimates": {
+          "pts": {
+            "center": 19.3,
+            "low": 15,
+            "high": 24
+          },
+          "reb": {
+            "center": 3.7,
+            "low": 1,
+            "high": 6
+          },
+          "ast": {
+            "center": 8.3,
+            "low": 5,
+            "high": 12
+          }
+        },
+        "vsCount": 0,
+        "why": "Stephon Castle averaged 33.3 minutes over 6 verified appearances and had the highest average minutes among eligible players in this matchup. Opponent-specific player history was unavailable in this sample.",
+        "result": "incorrect",
+        "actual": 4
+      }
+    },
+    "MIA-BOS-2026-12-26": {
+      "key": "MIA-BOS-2026-12-26",
+      "date": "2026-12-26",
+      "createdAt": "2026-12-25T14:07:45.162Z",
+      "game": {
+        "id": "401909098",
+        "espnId": "401909098",
+        "time": "2026-12-25T19:30Z",
+        "status": "scheduled",
+        "home": {
+          "code": "BOS",
+          "name": "Boston Celtics",
+          "nickname": "Celtics",
+          "record": "22-8",
+          "score": null
+        },
+        "away": {
+          "code": "MIA",
+          "name": "Miami Heat",
+          "nickname": "Heat",
+          "record": "20-10",
+          "score": null
+        },
+        "venue": "TD Garden",
+        "url": "https://www.nba.com/game/mia-vs-bos-0022600011",
+        "source": "NBA Christmas schedule + ESPN records",
+        "nbaId": "0022600011"
+      },
+      "team": {
+        "code": "BOS",
+        "name": "Celtics",
+        "probability": 72,
+        "why": [
+          "Celtics have a +11 average scoring margin over 7 games. Heat are at 0 over 7.",
+          "Celtics have home court. Estimated rest since each team’s last game is 0 days at home and 0 on the road.",
+          "Head-to-head results are unavailable in the current data window."
+        ],
+        "result": "correct",
+        "actual": "BOS"
+      },
+      "player": {
+        "id": "4065648",
+        "name": "Jayson Tatum",
+        "team": "BOS",
+        "pos": "F",
+        "logs": [
+          {
+            "id": "401910175",
+            "time": "2026-12-24T00:30Z",
+            "opponent": "POR",
+            "pts": 26,
+            "reb": 6,
+            "ast": 4,
+            "min": 41
+          },
+          {
+            "id": "401910156",
+            "time": "2026-12-21T01:00Z",
+            "opponent": "DET",
+            "pts": 35,
+            "reb": 9,
+            "ast": 4,
+            "min": 36
+          },
+          {
+            "id": "401910136",
+            "time": "2026-12-19T00:30Z",
+            "opponent": "UTA",
+            "pts": 35,
+            "reb": 6,
+            "ast": 11,
+            "min": 30
+          },
+          {
+            "id": "401910117",
+            "time": "2026-12-17T00:00Z",
+            "opponent": "WAS",
+            "pts": 36,
+            "reb": 7,
+            "ast": 6,
+            "min": 40
+          },
+          {
+            "id": "401910098",
+            "time": "2026-12-13T20:00Z",
+            "opponent": "BKN",
+            "pts": 36,
+            "reb": 6,
+            "ast": 11,
+            "min": 38
+          },
+          {
+            "id": "401909456",
+            "time": "2026-12-12T01:00Z",
+            "opponent": "SAS",
+            "pts": 14,
+            "reb": 18,
+            "ast": 7,
+            "min": 41
+          }
+        ],
+        "pts": 30.3,
+        "reb": 8.7,
+        "ast": 7.2,
+        "min": 37.7,
+        "opponent": "MIA",
+        "estimates": {
+          "pts": {
+            "center": 30.3,
+            "low": 22,
+            "high": 39
+          },
+          "reb": {
+            "center": 8.7,
+            "low": 4,
+            "high": 13
+          },
+          "ast": {
+            "center": 7.2,
+            "low": 4,
+            "high": 11
+          }
+        },
+        "vsCount": 0,
+        "why": "Jayson Tatum averaged 37.7 minutes over 6 verified appearances and had the highest average minutes among eligible players in this matchup. Opponent-specific player history was unavailable in this sample.",
+        "result": "correct",
+        "actual": 30
+      }
+    },
+    "PHI-LAL-2026-12-26": {
+      "key": "PHI-LAL-2026-12-26",
+      "date": "2026-12-26",
+      "createdAt": "2026-12-25T14:07:45.162Z",
+      "game": {
+        "id": "401909099",
+        "espnId": "401909099",
+        "time": "2026-12-25T22:00Z",
+        "status": "scheduled",
+        "home": {
+          "code": "LAL",
+          "name": "Los Angeles Lakers",
+          "nickname": "Lakers",
+          "record": "23-7",
+          "score": null
+        },
+        "away": {
+          "code": "PHI",
+          "name": "Philadelphia 76ers",
+          "nickname": "76ers",
+          "record": "19-11",
+          "score": null
+        },
+        "venue": "crypto.com Arena",
+        "url": "https://www.nba.com/game/phi-vs-lal-0022600012",
+        "source": "NBA Christmas schedule + ESPN records",
+        "nbaId": "0022600012"
+      },
+      "team": {
+        "code": "LAL",
+        "name": "Lakers",
+        "probability": 82,
+        "why": [
+          "Lakers have a +1.7 average scoring margin over 7 games. 76ers are at -17 over 6.",
+          "Lakers have home court. Estimated rest since each team’s last game is 0 days at home and 0 on the road.",
+          "Head-to-head results are unavailable in the current data window."
+        ],
+        "result": "incorrect",
+        "actual": "PHI"
+      },
+      "player": {
+        "id": "4066457",
+        "name": "Austin Reaves",
+        "team": "LAL",
+        "pos": "G",
+        "logs": [
+          {
+            "id": "401910184",
+            "time": "2026-12-24T03:00Z",
+            "opponent": "DEN",
+            "pts": 18,
+            "reb": 3,
+            "ast": 4,
+            "min": 27
+          },
+          {
+            "id": "401910167",
+            "time": "2026-12-22T03:00Z",
+            "opponent": "IND",
+            "pts": 16,
+            "reb": 2,
+            "ast": 6,
+            "min": 37
+          },
+          {
+            "id": "401910148",
+            "time": "2026-12-20T02:00Z",
+            "opponent": "DEN",
+            "pts": 27,
+            "reb": 4,
+            "ast": 8,
+            "min": 36
+          },
+          {
+            "id": "401910142",
+            "time": "2026-12-19T01:00Z",
+            "opponent": "MIN",
+            "pts": 35,
+            "reb": 6,
+            "ast": 8,
+            "min": 38
+          },
+          {
+            "id": "401910129",
+            "time": "2026-12-17T02:47Z",
+            "opponent": "MIN",
+            "pts": 35,
+            "reb": 10,
+            "ast": 4,
+            "min": 39
+          },
+          {
+            "id": "401910114",
+            "time": "2026-12-15T03:00Z",
+            "opponent": "NOP",
+            "pts": 31,
+            "reb": 3,
+            "ast": 10,
+            "min": 36
+          },
+          {
+            "id": "401937115",
+            "time": "2026-12-11T03:00Z",
+            "opponent": "UTA",
+            "pts": 34,
+            "reb": 3,
+            "ast": 7,
+            "min": 35
+          }
+        ],
+        "pts": 28,
+        "reb": 4.4,
+        "ast": 6.7,
+        "min": 35.4,
+        "opponent": "PHI",
+        "estimates": {
+          "pts": {
+            "center": 28,
+            "low": 20,
+            "high": 36
+          },
+          "reb": {
+            "center": 4.4,
+            "low": 1,
+            "high": 7
+          },
+          "ast": {
+            "center": 6.7,
+            "low": 4,
+            "high": 9
+          }
+        },
+        "vsCount": 0,
+        "why": "Austin Reaves averaged 35.4 minutes over 7 verified appearances and had the highest average minutes among eligible players in this matchup. Opponent-specific player history was unavailable in this sample.",
+        "result": "correct",
+        "actual": 25
+      }
+    },
+    "OKC-MIN-2026-12-26": {
+      "key": "OKC-MIN-2026-12-26",
+      "date": "2026-12-26",
+      "createdAt": "2026-12-25T14:07:45.163Z",
+      "game": {
+        "id": "401909100",
+        "espnId": "401909100",
+        "time": "2026-12-26T01:00Z",
+        "status": "scheduled",
+        "home": {
+          "code": "MIN",
+          "name": "Minnesota Timberwolves",
+          "nickname": "Timberwolves",
+          "record": "21-10",
+          "score": null
+        },
+        "away": {
+          "code": "OKC",
+          "name": "Oklahoma City Thunder",
+          "nickname": "Thunder",
+          "record": "16-14",
+          "score": null
+        },
+        "venue": "Target Center",
+        "url": "https://www.nba.com/game/okc-vs-min-0022600013",
+        "source": "NBA Christmas schedule + ESPN records",
+        "nbaId": "0022600013"
+      },
+      "team": {
+        "code": "MIN",
+        "name": "Timberwolves",
+        "probability": 51,
+        "why": [
+          "Timberwolves have a -0.4 average scoring margin over 7 games. Thunder are at +4.9 over 7.",
+          "Timberwolves have home court. Estimated rest since each team’s last game is 1 days at home and 1 on the road.",
+          "Head-to-head results are unavailable in the current data window."
+        ],
+        "result": "incorrect",
+        "actual": "OKC"
+      },
+      "player": {
+        "id": "4431671",
+        "name": "Jaden McDaniels",
+        "team": "MIN",
+        "pos": "F",
+        "logs": [
+          {
+            "id": "401910181",
+            "time": "2026-12-24T01:00Z",
+            "opponent": "MIL",
+            "pts": 9,
+            "reb": 6,
+            "ast": 2,
+            "min": 36
+          },
+          {
+            "id": "401910164",
+            "time": "2026-12-22T01:00Z",
+            "opponent": "PHX",
+            "pts": 13,
+            "reb": 4,
+            "ast": 0,
+            "min": 32
+          },
+          {
+            "id": "401910142",
+            "time": "2026-12-19T01:00Z",
+            "opponent": "LAL",
+            "pts": 24,
+            "reb": 8,
+            "ast": 4,
+            "min": 39
+          },
+          {
+            "id": "401910129",
+            "time": "2026-12-17T02:47Z",
+            "opponent": "LAL",
+            "pts": 15,
+            "reb": 5,
+            "ast": 4,
+            "min": 39
+          },
+          {
+            "id": "401910113",
+            "time": "2026-12-15T02:00Z",
+            "opponent": "UTA",
+            "pts": 21,
+            "reb": 13,
+            "ast": 7,
+            "min": 39
+          },
+          {
+            "id": "401937116",
+            "time": "2026-12-11T03:00Z",
+            "opponent": "SAC",
+            "pts": 7,
+            "reb": 5,
+            "ast": 7,
+            "min": 39
+          }
+        ],
+        "pts": 14.8,
+        "reb": 6.8,
+        "ast": 4,
+        "min": 37.3,
+        "opponent": "OKC",
+        "estimates": {
+          "pts": {
+            "center": 14.8,
+            "low": 8,
+            "high": 21
+          },
+          "reb": {
+            "center": 6.8,
+            "low": 3,
+            "high": 10
+          },
+          "ast": {
+            "center": 4,
+            "low": 1,
+            "high": 7
+          }
+        },
+        "vsCount": 0,
+        "why": "Jaden McDaniels averaged 37.3 minutes over 6 verified appearances and had the highest average minutes among eligible players in this matchup. Opponent-specific player history was unavailable in this sample.",
+        "result": "incorrect",
+        "actual": 22
+      }
+    },
+    "DEN-GSW-2026-12-26": {
+      "key": "DEN-GSW-2026-12-26",
+      "date": "2026-12-26",
+      "createdAt": "2026-12-25T14:07:45.164Z",
+      "game": {
+        "id": "401909101",
+        "espnId": "401909101",
+        "time": "2026-12-26T03:30Z",
+        "status": "scheduled",
+        "home": {
+          "code": "GSW",
+          "name": "Golden State Warriors",
+          "nickname": "Warriors",
+          "record": "15-15",
+          "score": null
+        },
+        "away": {
+          "code": "DEN",
+          "name": "Denver Nuggets",
+          "nickname": "Nuggets",
+          "record": "16-12",
+          "score": null
+        },
+        "venue": "Chase Center",
+        "url": "https://www.nba.com/game/den-vs-gsw-0022600014",
+        "source": "NBA Christmas schedule + ESPN records",
+        "nbaId": "0022600014"
+      },
+      "team": {
+        "code": "DEN",
+        "name": "Nuggets",
+        "probability": 57,
+        "why": [
+          "Nuggets have a +6.1 average scoring margin over 7 games. Warriors are at -3.1 over 7.",
+          "Warriors have home court. Estimated rest since each team’s last game is 1 days at home and 1 on the road.",
+          "1 verified head-to-head game was available and received limited weight."
+        ],
+        "result": "correct",
+        "actual": "DEN"
+      },
+      "player": {
+        "id": "4709138",
+        "name": "Brandin Podziemski",
+        "team": "GSW",
+        "pos": "G",
+        "logs": [
+          {
+            "id": "401910186",
+            "time": "2026-12-24T03:30Z",
+            "opponent": "LAC",
+            "pts": 24,
+            "reb": 5,
+            "ast": 1,
+            "min": 37
+          },
+          {
+            "id": "401910171",
+            "time": "2026-12-23T03:30Z",
+            "opponent": "DAL",
+            "pts": 29,
+            "reb": 4,
+            "ast": 11,
+            "min": 33
+          },
+          {
+            "id": "401910139",
+            "time": "2026-12-19T00:00Z",
+            "opponent": "TOR",
+            "pts": 14,
+            "reb": 6,
+            "ast": 4,
+            "min": 37
+          },
+          {
+            "id": "401910120",
+            "time": "2026-12-17T00:00Z",
+            "opponent": "IND",
+            "pts": 26,
+            "reb": 4,
+            "ast": 4,
+            "min": 31
+          },
+          {
+            "id": "401910110",
+            "time": "2026-12-15T01:00Z",
+            "opponent": "MEM",
+            "pts": 4,
+            "reb": 6,
+            "ast": 5,
+            "min": 30
+          },
+          {
+            "id": "401910093",
+            "time": "2026-12-13T01:00Z",
+            "opponent": "CLE",
+            "pts": 24,
+            "reb": 6,
+            "ast": 6,
+            "min": 37
+          }
+        ],
+        "pts": 20.2,
+        "reb": 5.2,
+        "ast": 5.2,
+        "min": 34.2,
+        "opponent": "DEN",
+        "estimates": {
+          "pts": {
+            "center": 20.2,
+            "low": 11,
+            "high": 29
+          },
+          "reb": {
+            "center": 5.2,
+            "low": 4,
+            "high": 7
+          },
+          "ast": {
+            "center": 5.2,
+            "low": 2,
+            "high": 9
+          }
+        },
+        "vsCount": 0,
+        "why": "Brandin Podziemski averaged 34.2 minutes over 6 verified appearances and had the highest average minutes among eligible players in this matchup. Opponent-specific player history was unavailable in this sample.",
+        "result": "correct",
+        "actual": 16
+      }
+    }
+  },
+  "sources": {
+    "2026-12-25": {
+      "at": "2026-12-27T09:45:03.759Z",
+      "games": [
+        {
+          "id": "401909097",
+          "espnId": "401909097",
+          "time": "2026-12-25T17:00Z",
+          "status": "final",
+          "home": {
+            "code": "NYK",
+            "name": "New York Knicks",
+            "nickname": "Knicks",
+            "record": "15-16",
+            "score": 91
+          },
+          "away": {
+            "code": "SAS",
+            "name": "San Antonio Spurs",
+            "nickname": "Spurs",
+            "record": "27-6",
+            "score": 93
+          },
+          "venue": "Madison Square Garden",
+          "url": "https://www.espn.com/nba/game/_/gameId/401909097/spurs-knicks",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401909098",
+          "espnId": "401909098",
+          "time": "2026-12-25T19:30Z",
+          "status": "final",
+          "home": {
+            "code": "BOS",
+            "name": "Boston Celtics",
+            "nickname": "Celtics",
+            "record": "23-8",
+            "score": 131
+          },
+          "away": {
+            "code": "MIA",
+            "name": "Miami Heat",
+            "nickname": "Heat",
+            "record": "20-11",
+            "score": 85
+          },
+          "venue": "TD Garden",
+          "url": "https://www.espn.com/nba/game/_/gameId/401909098/heat-celtics",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401909099",
+          "espnId": "401909099",
+          "time": "2026-12-25T22:00Z",
+          "status": "final",
+          "home": {
+            "code": "LAL",
+            "name": "Los Angeles Lakers",
+            "nickname": "Lakers",
+            "record": "23-8",
+            "score": 104
+          },
+          "away": {
+            "code": "PHI",
+            "name": "Philadelphia 76ers",
+            "nickname": "76ers",
+            "record": "20-11",
+            "score": 126
+          },
+          "venue": "crypto.com Arena",
+          "url": "https://www.espn.com/nba/game/_/gameId/401909099/76ers-lakers",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401909100",
+          "espnId": "401909100",
+          "time": "2026-12-26T01:00Z",
+          "status": "final",
+          "home": {
+            "code": "MIN",
+            "name": "Minnesota Timberwolves",
+            "nickname": "Timberwolves",
+            "record": "21-11",
+            "score": 107
+          },
+          "away": {
+            "code": "OKC",
+            "name": "Oklahoma City Thunder",
+            "nickname": "Thunder",
+            "record": "17-14",
+            "score": 114
+          },
+          "venue": "Target Center",
+          "url": "https://www.espn.com/nba/game/_/gameId/401909100/thunder-timberwolves",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401909101",
+          "espnId": "401909101",
+          "time": "2026-12-26T03:30Z",
+          "status": "final",
+          "home": {
+            "code": "GSW",
+            "name": "Golden State Warriors",
+            "nickname": "Warriors",
+            "record": "15-16",
+            "score": 108
+          },
+          "away": {
+            "code": "DEN",
+            "name": "Denver Nuggets",
+            "nickname": "Nuggets",
+            "record": "17-12",
+            "score": 116
+          },
+          "venue": "Chase Center",
+          "url": "https://www.espn.com/nba/game/_/gameId/401909101/nuggets-warriors",
+          "source": "ESPN scoreboard"
+        }
+      ]
+    },
+    "2026-12-26": {
+      "at": "2026-12-27T09:45:04.671Z",
+      "games": [
+        {
+          "id": "401910187",
+          "espnId": "401910187",
+          "time": "2026-12-26T18:00Z",
+          "status": "final",
+          "home": {
+            "code": "WAS",
+            "name": "Washington Wizards",
+            "nickname": "Wizards",
+            "record": "12-20",
+            "score": 123
+          },
+          "away": {
+            "code": "POR",
+            "name": "Portland Trail Blazers",
+            "nickname": "Trail Blazers",
+            "record": "17-14",
+            "score": 113
+          },
+          "venue": "Capital One Arena",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910187/trail-blazers-wizards",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910188",
+          "espnId": "401910188",
+          "time": "2026-12-26T20:30Z",
+          "status": "final",
+          "home": {
+            "code": "ATL",
+            "name": "Atlanta Hawks",
+            "nickname": "Hawks",
+            "record": "18-12",
+            "score": 107
+          },
+          "away": {
+            "code": "CHA",
+            "name": "Charlotte Hornets",
+            "nickname": "Hornets",
+            "record": "12-18",
+            "score": 111
+          },
+          "venue": "State Farm Arena",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910188/hornets-hawks",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910189",
+          "espnId": "401910189",
+          "time": "2026-12-26T22:00Z",
+          "status": "final",
+          "home": {
+            "code": "UTA",
+            "name": "Utah Jazz",
+            "nickname": "Jazz",
+            "record": "8-24",
+            "score": 114
+          },
+          "away": {
+            "code": "IND",
+            "name": "Indiana Pacers",
+            "nickname": "Pacers",
+            "record": "14-17",
+            "score": 118
+          },
+          "venue": "Delta Center",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910189/pacers-jazz",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910190",
+          "espnId": "401910190",
+          "time": "2026-12-26T23:00Z",
+          "status": "final",
+          "home": {
+            "code": "BKN",
+            "name": "Brooklyn Nets",
+            "nickname": "Nets",
+            "record": "12-19",
+            "score": 113
+          },
+          "away": {
+            "code": "NOP",
+            "name": "New Orleans Pelicans",
+            "nickname": "Pelicans",
+            "record": "8-25",
+            "score": 110
+          },
+          "venue": "Barclays Center",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910190/pelicans-nets",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910191",
+          "espnId": "401910191",
+          "time": "2026-12-27T00:00Z",
+          "status": "final",
+          "home": {
+            "code": "ORL",
+            "name": "Orlando Magic",
+            "nickname": "Magic",
+            "record": "16-14",
+            "score": 94
+          },
+          "away": {
+            "code": "TOR",
+            "name": "Toronto Raptors",
+            "nickname": "Raptors",
+            "record": "12-19",
+            "score": 84
+          },
+          "venue": "Kia Center",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910191/raptors-magic",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910192",
+          "espnId": "401910192",
+          "time": "2026-12-27T01:00Z",
+          "status": "final",
+          "home": {
+            "code": "CHI",
+            "name": "Chicago Bulls",
+            "nickname": "Bulls",
+            "record": "13-18",
+            "score": 106
+          },
+          "away": {
+            "code": "DET",
+            "name": "Detroit Pistons",
+            "nickname": "Pistons",
+            "record": "18-13",
+            "score": 115
+          },
+          "venue": "United Center",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910192/pistons-bulls",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910193",
+          "espnId": "401910193",
+          "time": "2026-12-27T01:00Z",
+          "status": "final",
+          "home": {
+            "code": "DAL",
+            "name": "Dallas Mavericks",
+            "nickname": "Mavericks",
+            "record": "19-11",
+            "score": 117
+          },
+          "away": {
+            "code": "PHX",
+            "name": "Phoenix Suns",
+            "nickname": "Suns",
+            "record": "15-16",
+            "score": 109
+          },
+          "venue": "American Airlines Center",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910193/suns-mavericks",
+          "source": "ESPN scoreboard"
+        },
+        {
+          "id": "401910194",
+          "espnId": "401910194",
+          "time": "2026-12-27T03:30Z",
+          "status": "final",
+          "home": {
+            "code": "LAC",
+            "name": "LA Clippers",
+            "nickname": "Clippers",
+            "record": "6-24",
+            "score": 100
+          },
+          "away": {
+            "code": "MEM",
+            "name": "Memphis Grizzlies",
+            "nickname": "Grizzlies",
+            "record": "22-11",
+            "score": 122
+          },
+          "venue": "Intuit Dome",
+          "url": "https://www.espn.com/nba/game/_/gameId/401910194/grizzlies-clippers",
+          "source": "ESPN scoreboard"
+        }
+      ]
+    }
+  }
+}
