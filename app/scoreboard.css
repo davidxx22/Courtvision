@@ -110,6 +110,7 @@
  .app-shell .brand img { width:24px; height:24px; }
  .app-shell.matchup-open .header { display:none; }
  .app-shell .main,.app-shell .footer { padding-inline:16px; }
+ .calendar-view,.settings-view { padding-top:12px; }
  .scoreboard-head { min-height:28px; }
  .scoreboard-head h1 { font-size:16px; }
  .date-toolbar { grid-template-columns:28px minmax(0,1fr); gap:4px; margin-inline:-16px; padding:0 6px; }

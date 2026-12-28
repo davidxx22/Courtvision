@@ -746,9 +746,9 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   </aside></div>
  </>}
  {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,'schedule',game.key,tab)} onOpen={open} onClose={()=>chooseSlate(followSlate?slateDate():date)} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}
- {view==='calendar'&&<><div className="page-title"><h1>Results calendar</h1></div><Calendar date={date} entries={entries} onDay={(d)=>choose(d,'calendar',null,'prediction',false)} onOpen={open}/></>}
+ {view==='calendar'&&<><h1 className="sr-only">Results calendar</h1><Calendar date={date} entries={entries} onDay={(d)=>choose(d,'calendar',null,'prediction',false)} onOpen={open}/></>}
  {view==='notifications'&&<><div className="page-title"><h1>Notifications</h1></div><Notifications alerts={resultHistory} onResult={openResult}/></>}
- {view==='settings'&&<><div className="page-title"><h1>Settings</h1></div><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice}/></>}
+ {view==='settings'&&<><h1 className="sr-only">Settings</h1><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice}/></>}
  {installHelp&&<div className="panel install-help"><h3>Install from your browser</h3><p>On iPhone or iPad, open this site in Safari and use Share → Add to Home Screen. In supported desktop and Android browsers, look for Install in the address bar or browser menu.</p><button onClick={()=>setInstallHelp(false)}>Close</button></div>}
  </main><footer className="footer"><span>Courtvision</span></footer>
  <nav className="mobile-nav" aria-label="Mobile navigation">{nav.map(([key,label])=><button key={key} aria-label={label} title={label} aria-current={view===key?'page':undefined} onClick={()=>navigate(key)}><Glyph name={key}/></button>)}</nav>
