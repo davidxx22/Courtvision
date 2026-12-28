@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, BadgeCheck, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, House, Loader, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
+import { ArrowUpRight, BadgeCheck, Bell, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, House, Loader, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
 import { average, dateKey, dayLabel, nextSlateChange, shift, slateDate, tipLabel, summary, round, signed } from '../lib/shared.mjs';
 import { analyze, hitsStatLine, metrics, rankPlayerMarkets } from '../lib/analysis.mjs';
 import { teamAssets } from '../lib/team-assets.mjs';
@@ -14,7 +14,7 @@ import { useTrackedForecasts } from './use-tracked-forecasts.js';
 import './scoreboard.css';
 import './player-stats.css';
 
-const icons={schedule:House,calendar:CalendarDays,notifications:Bell,settings:SettingsIcon,left:ChevronLeft,right:ChevronRight,down:ChevronDown,external:ArrowUpRight,refresh:RefreshCw};
+const icons={schedule:House,calendar:CalendarDays,notifications:Bell,settings:SettingsIcon,left:ChevronLeft,right:ChevronRight,down:ChevronDown,check:Check,external:ArrowUpRight,refresh:RefreshCw};
 function Glyph({name}){
  const Icon=icons[name];
  return <Icon className="glyph" aria-hidden="true" size={16} strokeWidth={1.5}/>;
@@ -153,15 +153,81 @@ function Calendar({date,today,entries,onDay}) {
   })}</div>
  </section>;
 }
-function DayResults({date,entries,onBack,onOpen}) {
+function RecapResult({label,prediction,actualLabel,actual,result}) {
+ return <div className="recap-result">
+  <div className="recap-value"><span>{label}</span><b>{prediction}</b></div>
+  {actual&&<div className="recap-value"><span>{actualLabel}</span><b>{actual}</b></div>}
+  <span className="recap-verdict" data-result={result??'unavailable'}>{indicators[result]??'Unavailable'}</span>
+ </div>;
+}
+function ResultMatchCard({entry,game,onOpen}) {
+ const {away,home}=game;
+ const {team,player}=entry;
+ const hasScore=Number.isFinite(away.score)&&Number.isFinite(home.score);
+ const winner=winnerCode(game);
+ const actualWinner=[away,home].find(side=>side.code===(team?.actual??winner))?.nickname;
+ const gameStatus=status(game);
+ const hasOutcome=Boolean(team?.actual)||Number.isFinite(player?.actual);
+ const statusLabel=!hasScore&&gameStatus==='Awaiting result'&&hasOutcome?'Score unavailable':gameStatus;
+ const stat=player?.stat;
+ const range=player?.estimates?.pts;
+ const metric=stat?metrics[stat.metric]?.toLowerCase():range?'points':null;
+ const line=stat&&metric?`${stat.direction==='under'?'Under':'Over'} ${stat.line} ${metric}`:
+  range?`${range.low}–${range.high} points`:null;
+ const playerPrediction=player?[player.name,line].filter(Boolean).join(' · '):'No projection recorded';
+ const actualStat=Number.isFinite(player?.actual)?`${player.actual}${metric?' '+metric:''}`:null;
+ const matchupUrl='/?'+new URLSearchParams({date:entry.date,view:'results',game:entry.key});
+ return <details className="recap-card" name="daily-matchups">
+  <summary className="recap-toggle" aria-label={`${away.name??away.code} at ${home.name??home.code}, ${hasScore?`${away.score} to ${home.score}, `:''}${statusLabel}`}>
+   <span className="recap-team"><Logo team={away}/><span>{away.nickname??away.code}</span></span>
+   <span className="recap-score">
+    {hasScore?<span className="recap-score-line">
+     <span className={winner===away.code?'recap-winning':undefined}>{winner===away.code&&<Glyph name="check"/>}{away.score}</span>
+     <span>–</span>
+     <span className={winner===home.code?'recap-winning':undefined}>{home.score}{winner===home.code&&<Glyph name="check"/>}</span>
+    </span>:gameStatus==='Scheduled'?<b>{tipLabel(game.time)}</b>:null}
+    <small>{statusLabel}</small>
+   </span>
+   <span className="recap-team"><Logo team={home}/><span>{home.nickname??home.code}</span></span>
+   <span className="recap-chevron"><Glyph name="down"/></span>
+  </summary>
+  <div className="recap-details">
+   <RecapResult label="Team forecast" prediction={team?`${team.name} to win`:'No forecast recorded'}
+    actualLabel="Winner" actual={actualWinner} result={team?.result}/>
+   <RecapResult label="Player projection" prediction={playerPrediction}
+    actualLabel="Actual" actual={actualStat} result={player?.result}/>
+   {onOpen&&<a className="recap-matchup-link" href={matchupUrl} onClick={event=>{
+    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();onOpen();
+   }}>Full matchup <Glyph name="right"/></a>}
+  </div>
+ </details>;
+}
+function DayResults({date,entries,games,tracked,hidden,onBack,onOpen}) {
  const selections=entries.filter(e=>e.date===date);
- return <section className="panel selected-results day-results" aria-labelledby="day-results-title">
+ const gamesByKey=new Map(games.map(game=>[game.key,game]));
+ return <section className="day-results" aria-labelledby="day-results-title" hidden={hidden}>
   <div className="day-results-heading">
    <button className="icon-button" aria-label="Back to calendar" onClick={onBack}><Glyph name="left"/></button>
    <h1 id="day-results-title">{longDate(date)}</h1>
   </div>
-  {!selections.length&&<p>No recorded forecasts for this date.</p>}
-  {selections.map(e=><button className="result-row" key={e.key} onClick={()=>onOpen(e.key)}><span><strong>{e.game.away.code} @ {e.game.home.code}</strong><small>{e.team?'Team '+indicators[e.team.result]:'Team unavailable'} · {e.player?'Player '+indicators[e.player.result]:'Player unavailable'}</small></span><Glyph name="right"/></button>)}
+  {selections.length===0?<p className="panel empty">No recorded forecasts for this date.</p>:<>
+   <div className="recap-totals" role="group" aria-label="Daily forecast accuracy">
+    {[['team','Team forecasts'],['player','Player projections']].map(([field,label])=>{
+     const record=summary(selections,field);
+     return <div className="recap-total" key={field}>
+      <span>{label}</span><b>{roundRecord(record)}</b>{record.pending>0&&<small>{record.pending} pending</small>}
+     </div>;
+    })}
+   </div>
+   <div className="recap-matchups">
+    {selections.map(entry=>{
+     const matchup=gamesByKey.get(entry.key);
+     return <ResultMatchCard key={entry.key} entry={entry} game={matchup??entry.game}
+      onOpen={matchup||tracked[entry.key]?()=>onOpen(entry.key):null}/>;
+    })}
+   </div>
+  </>}
  </section>;
 }
 
@@ -779,7 +845,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  </>}
  {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,view,game.key,tab)} onOpen={open} onClose={()=>view==='results'?choose(date,'results'):chooseSlate(followSlate?slateDate():date)} backLabel={view==='results'?'Back to date results':'Back to scoreboard'} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}
  {view==='calendar'&&<><h1 className="sr-only">Results calendar</h1><div className="calendar-view"><Calendar date={date} today={data.today} entries={entries} onDay={d=>choose(d,'results',null,'prediction',false)}/><Tracker entries={entries} date={date}/></div></>}
- {view==='results'&&!matchupOpen&&<DayResults date={date} entries={entries} onBack={()=>choose(date,'calendar')} onOpen={open}/>}
+ {view==='results'&&<DayResults key={date} date={date} entries={entries} games={games} tracked={tracked} hidden={matchupOpen} onBack={()=>choose(date,'calendar')} onOpen={open}/>}
  {view==='notifications'&&<><div className="page-title"><h1>Notifications</h1></div><Notifications alerts={resultHistory} onResult={openResult}/></>}
  {view==='settings'&&<><h1 className="sr-only">Settings</h1><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice}/></>}
  {installHelp&&<div className="panel install-help"><h3>Install from your browser</h3><p>On iPhone or iPad, open this site in Safari and use Share → Add to Home Screen. In supported desktop and Android browsers, look for Install in the address bar or browser menu.</p><button onClick={()=>setInstallHelp(false)}>Close</button></div>}
