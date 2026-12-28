@@ -118,7 +118,7 @@
  .score-team .team-logo { width:36px; height:36px; }
  .score-team .team-logo img { width:32px; height:32px; }
  .score-record { font-size:20px; }
- .app-shell .mobile-nav { display:grid; inset:auto 16px max(12px,env(safe-area-inset-bottom)); min-height:44px; padding:2px 4px; background:#171717ed; border:1px solid #303030; border-radius:26px; }
+ .app-shell .mobile-nav { display:grid; inset:auto 16px max(12px,env(safe-area-inset-bottom)); min-height:44px; padding:4px; background:#171717ed; border:1px solid #303030; border-radius:26px; }
  .app-shell .mobile-nav button { display:grid; place-items:center; height:38px; min-height:38px; border-radius:20px; color:var(--secondary); border:0; }
  .app-shell .mobile-nav button[aria-current] { color:var(--text); background:#252525; }
 }
