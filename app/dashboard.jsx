@@ -579,6 +579,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  const lastResultAt=resultHistory[0]?.settledAt??0;
  const unreadResults=prefs.results&&view!=='notifications'&&lastResultAt>notificationReadAt;
  const requestId=useRef(0);
+ const contentScroll=useRef(null);
  const entries=useMemo(()=>{
   const merged=new Map(data.entries.map(entry=>[entry.key,entry]));
   for(const entry of Object.values(tracked)){
@@ -685,6 +686,9 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
    try{localStorage.setItem(notificationReadKey,String(lastResultAt));}catch{}
  },[view,lastResultAt,notificationReadAt]);
  useEffect(()=>{
+   if(contentScroll.current)contentScroll.current.scrollTop=0;
+ },[view,gameKey]);
+ useEffect(()=>{
    if(!followSlate||view!=='schedule'||gameKey)return;
    let timer;
    const check=()=>{
@@ -721,6 +725,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  };
  const matchupOpen=view==='schedule'&&Boolean(game);
  return <div className={'app-shell'+(matchupOpen?' matchup-open':'')}>
+ <div className="app-scroll" ref={contentScroll}>
  <header className="header"><div className="header-inner"><button className="brand" aria-label="Courtvision scores" onClick={()=>chooseSlate()}><img src="/icon-192.png" alt=""/><span>Courtvision</span></button>
   <nav className="desktop-nav" aria-label="Main navigation">{nav.map(([key,label])=><button key={key} title={label} aria-label={label} aria-current={view===key?'page':undefined} onClick={()=>navigate(key)}><Glyph name={key}/></button>)}</nav>
   <div className="header-actions">{offline&&<span className="offline-label">Offline</span>}<button className="icon-button notification" aria-label={unreadResults?'Notifications, unread results':'Notifications'} aria-current={view==='notifications'?'page':undefined} onClick={()=>navigate('notifications')}><Glyph name="notifications"/>{unreadResults&&<span className="notification-dot" aria-hidden="true"/>}</button></div>
@@ -746,6 +751,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  {view==='settings'&&<><h1 className="sr-only">Settings</h1><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice}/></>}
  {installHelp&&<div className="panel install-help"><h3>Install from your browser</h3><p>On iPhone or iPad, open this site in Safari and use Share → Add to Home Screen. In supported desktop and Android browsers, look for Install in the address bar or browser menu.</p><button onClick={()=>setInstallHelp(false)}>Close</button></div>}
  </main>
+ </div>
  <nav className="mobile-nav" aria-label="Mobile navigation">{nav.map(([key,label])=><button key={key} aria-label={label} title={label} aria-current={view===key?'page':undefined} onClick={()=>navigate(key)}><Glyph name={key}/></button>)}</nav>
  </div>;
 }

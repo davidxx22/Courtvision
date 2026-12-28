@@ -99,8 +99,17 @@
  .match-grid.scoreboard-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (max-width:760px) {
- .app-shell { padding-top:env(safe-area-inset-top); }
- .app-shell .main { padding-top:0; }
+ .app-shell {
+  --mobile-nav-bottom:max(12px,env(safe-area-inset-bottom));
+  position:relative;
+  display:grid;
+  grid-template-rows:minmax(0,1fr);
+  height:100vh;
+  height:100dvh;
+  padding-top:env(safe-area-inset-top);
+ }
+ .app-scroll { min-width:0; overflow:auto; overscroll-behavior-y:contain; }
+ .app-shell .main { min-height:0; padding-block:0 calc(60px + var(--mobile-nav-bottom)); }
  .app-shell .header-inner { min-height:46px; }
  .app-shell .brand { font-size:16px; }
  .app-shell .brand img { width:24px; height:24px; }
@@ -118,9 +127,12 @@
  .score-team .team-logo { width:36px; height:36px; }
  .score-team .team-logo img { width:32px; height:32px; }
  .score-record { font-size:20px; }
- .app-shell .mobile-nav { display:grid; inset:auto 16px max(12px,env(safe-area-inset-bottom)); min-height:44px; padding:4px; background:#171717ed; border:1px solid #303030; border-radius:26px; }
+ .app-shell .mobile-nav { position:absolute; inset:auto 16px var(--mobile-nav-bottom); min-height:44px; padding:4px; background:#171717ed; border:1px solid #303030; border-radius:26px; }
  .app-shell .mobile-nav button { display:grid; place-items:center; height:38px; min-height:38px; border-radius:20px; color:var(--secondary); border:0; }
  .app-shell .mobile-nav button[aria-current] { color:var(--text); background:#252525; }
+}
+@media (max-width:760px) and (display-mode:standalone) {
+ .app-shell { height:100lvh; }
 }
 @media (max-width:360px) {
  .match-side { gap:2px; }
