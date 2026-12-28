@@ -609,13 +609,12 @@ function readNotificationState(fallback=emptyNotificationRead) {
 const inboxClearWidth=76;
 const inboxDismissDuration=240;
 
-function NotificationCard({alert,unread,revealed,onReveal,onClear}) {
+function NotificationCard({alert,unread,onClear}) {
  const row=useRef(null);
  const gesture=useRef(null);
  const frame=useRef(null);
  const [dragOffset,setDragOffset]=useState(null);
  const [dismissHeight,setDismissHeight]=useState(0);
- const rest=revealed?inboxClearWidth:0;
  useEffect(()=>()=>{if(frame.current!==null)cancelAnimationFrame(frame.current);},[]);
 
  function clear(){
@@ -627,7 +626,7 @@ function NotificationCard({alert,unread,revealed,onReveal,onClear}) {
  }
  function start(event){
   if(event.button!==0||!event.isPrimary||dismissHeight)return;
-  gesture.current={id:event.pointerId,x:event.clientX,y:event.clientY,rest,width:event.currentTarget.clientWidth,swiping:false};
+  gesture.current={id:event.pointerId,x:event.clientX,y:event.clientY,swiping:false};
   event.currentTarget.setPointerCapture(event.pointerId);
  }
  function move(event){
@@ -640,7 +639,7 @@ function NotificationCard({alert,unread,revealed,onReveal,onClear}) {
    if(Math.abs(dx)<=8)return;
    active.swiping=true;
   }
-  active.offset=Math.min(active.width,Math.max(0,active.rest+dx));
+  active.offset=Math.min(inboxClearWidth,Math.max(0,dx));
   if(frame.current===null)frame.current=requestAnimationFrame(()=>{
    frame.current=null;
    setDragOffset(active.offset);
@@ -652,13 +651,10 @@ function NotificationCard({alert,unread,revealed,onReveal,onClear}) {
   gesture.current=null;
   if(frame.current!==null){cancelAnimationFrame(frame.current);frame.current=null;}
   setDragOffset(null);
-  if(event.type!=='pointerup'||!active.swiping)return;
-  const dx=active.x-event.clientX;
-  if(dx>0&&active.rest+dx>=Math.max(104,active.width*.36)){clear();return;}
-  onReveal(active.rest+dx>=inboxClearWidth/2);
+  if(event.type==='pointerup'&&active.swiping&&active.x-event.clientX>=inboxClearWidth)clear();
  }
  return <li className="inbox-swipe" ref={row} data-dismissing={Boolean(dismissHeight)||undefined}
-  style={{'--clear-width':inboxClearWidth+'px','--swipe-offset':(dragOffset??rest)+'px',
+  style={{'--clear-width':inboxClearWidth+'px','--swipe-offset':(dragOffset??0)+'px',
    '--dismiss-height':dismissHeight+'px','--dismiss-duration':inboxDismissDuration+'ms'}}>
   <button className="inbox-clear" aria-label={'Clear notification for '+alert.name} onClick={clear} disabled={Boolean(dismissHeight)}>
    <span><Glyph name="close"/>Clear</span>
@@ -679,7 +675,6 @@ function NotificationCard({alert,unread,revealed,onReveal,onClear}) {
 }
 
 function Notifications({alerts,unread,onMarkAll,onClear,onClearAll,onClose}) {
- const [revealed,setRevealed]=useState(null);
  const today=dateKey();
  const yesterday=shift(today,-1);
  const groups=new Map();
@@ -695,7 +690,7 @@ function Notifications({alerts,unread,onMarkAll,onClear,onClearAll,onClose}) {
   </header>
   {alerts.length>0&&<div className="inbox-actions">
    {unread.size>0&&<button className="text-button inbox-mark-read" onClick={onMarkAll}>Mark all as read</button>}
-   <button className="text-button inbox-clear-all" onClick={()=>{setRevealed(null);onClearAll();}}><Glyph name="close"/>Clear all</button>
+   <button className="text-button inbox-clear-all" onClick={onClearAll}><Glyph name="close"/>Clear all</button>
   </div>}
   {[...groups].map(([date,items])=><details className="inbox-group" key={date} open>
    <summary className="inbox-group-toggle">
@@ -708,8 +703,7 @@ function Notifications({alerts,unread,onMarkAll,onClear,onClearAll,onClose}) {
     <span className="sr-only">{items.length===1?'1 notification':`${items.length} notifications`}</span>
    </summary>
    <ul className="inbox-cards">{items.map(alert=><NotificationCard key={alert.id} alert={alert} unread={unread.has(alert.id)}
-    revealed={revealed===alert.id} onReveal={show=>setRevealed(show?alert.id:null)}
-    onClear={()=>{setRevealed(value=>value===alert.id?null:value);onClear(alert.id);}}/>)}</ul>
+    onClear={()=>onClear(alert.id)}/>)}</ul>
   </details>)}
   {groups.size===0&&<p className="panel empty inbox-empty" role="status">No notifications</p>}
  </section>;

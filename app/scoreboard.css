@@ -97,9 +97,9 @@ html:has(.notifications-open) { overscroll-behavior-x:none; }
 .inbox-swipe:last-child { --row-gap:0px; }
 .inbox-card { position:relative; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; padding:12px; border-radius:16px; transform:translateX(calc(-1 * var(--swipe-offset))); transition:transform 220ms var(--ease); user-select:none; }
 .inbox-card[data-dragging] { transition:none; }
-.inbox-clear { position:absolute; inset:0; display:grid; justify-items:end; width:100%; padding:0; border:0; background:#332223; color:var(--bad); }
-.inbox-clear > span { display:grid; place-content:center; justify-items:center; gap:4px; width:var(--clear-width); font-size:12px; font-weight:600; }
-.inbox-clear:focus-visible > span { outline:2px solid var(--green); outline-offset:-4px; border-radius:12px; }
+.inbox-clear { position:absolute; inset:0 0 0 auto; display:grid; place-content:center; width:var(--clear-width); padding:0; border:0; border-radius:16px; background:#332223; color:var(--bad); }
+.inbox-clear > span { display:grid; justify-items:center; gap:4px; font-size:12px; font-weight:600; }
+.inbox-clear:focus-visible { outline-offset:-4px; }
 .inbox-swipe:has(.inbox-clear:focus-visible) .inbox-card:not([data-dragging]) { transform:translateX(calc(-1 * var(--clear-width))); }
 .inbox-swipe[data-dismissing] { pointer-events:none; animation:inbox-dismiss var(--dismiss-duration) var(--ease) both; }
 .inbox-swipe[data-dismissing] .inbox-card { transform:translateX(-100%); }
