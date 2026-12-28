@@ -73,12 +73,11 @@ img { display: block; max-width: 100%; }
 .segmented button { flex: 1; min-height: 28px; border: 0; border-radius: 4px; background: none; color: var(--muted); padding: 4px 8px; font-size: 12px; font-weight: 500; }
 .segmented button[aria-pressed=true] { color: var(--text); background: var(--raised); }
 .result-block { padding-block: 12px; border-bottom: 1px solid var(--line); }
+.result-block:last-child { padding-bottom: 0; border-bottom: 0; }
 .result-name { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 500; }
 .result-name strong { font: 600 20px/1.2 var(--mono); }
 .result-block small { display: block; margin-top: 4px; color: var(--muted); }
-.calendar-link, .text-button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--secondary); font-size: 13px; font-weight: 500; white-space: nowrap; }
-.calendar-link { width: 100%; margin-top: 8px; padding-inline: 0; }
-.calendar-link .glyph:last-child { margin-left: auto; }
+.text-button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--secondary); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .source-panel h3 { margin-bottom: 8px; }
 .source-panel > div { display: flex; justify-content: space-between; gap: 8px; padding-block: 8px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .source-panel b { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
@@ -91,6 +90,7 @@ img { display: block; max-width: 100%; }
 .page-title { margin: 0 0 20px; }
 .page-title p { color: var(--muted); margin-top: 4px; }
 .calendar-view, .settings-view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(264px, 320px); gap: 16px; align-items: start; }
+.calendar-results { display: grid; gap: 16px; min-width: 0; }
 .calendar-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; }
 .calendar-controls { display: flex; gap: 4px; }
 .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
@@ -209,7 +209,7 @@ select, input[type=number] { min-height: 36px; border: 1px solid var(--line); bo
 .install-help button { background: none; border: 0; color: var(--text); padding: 8px 0 0; }
 
 @media (hover: hover) {
-  .desktop-nav button:hover, .icon-button:hover, .text-button:hover, .calendar-link:hover, .result-row:hover, .day-cell:hover { color: var(--text); background: var(--raised); }
+  .desktop-nav button:hover, .icon-button:hover, .text-button:hover, .result-row:hover, .day-cell:hover { color: var(--text); background: var(--raised); }
 }
 @media (prefers-reduced-motion: no-preference) {
   button, a { transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease); }

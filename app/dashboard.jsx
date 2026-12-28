@@ -109,7 +109,7 @@ function DateStrip({dates,date,today,onDay}) {
   })}
  </div>;
 }
-function Tracker({entries,date,onCalendar}) {
+function Tracker({entries,date}) {
  const [period,setPeriod]=useState('Day');
  const anchor=new Date(date+'T12:00:00Z').getUTCDay();
  const weekStart=shift(date,-((anchor+6)%7));
@@ -119,7 +119,6 @@ function Tracker({entries,date,onCalendar}) {
   <h2>Forecast accuracy</h2>
   <div className="segmented">{periods.map(p=><button key={p} aria-pressed={p===period} onClick={()=>setPeriod(p)}>{p}</button>)}</div>
   {[['Team winners',team],['Player forecasts',player]].map(([label,x])=><div className="result-block" key={label}><div className="result-name"><span>{label}</span><strong>{roundRecord(x)}</strong></div><small>{x.total?x.correct+' correct · '+x.incorrect+' incorrect': 'No verified results'}{x.pending?' · '+x.pending+' pending':''}</small></div>)}
-  <button onClick={onCalendar} className="calendar-link"><Glyph name="calendar"/> Results calendar <Glyph name="right"/></button>
  </section>;
 }
 function Calendar({date,entries,onDay,onOpen}) {
@@ -137,7 +136,10 @@ function Calendar({date,entries,onDay,onOpen}) {
    const line=(label,short,x)=> (x.total||x.pending)? <span title={label+' '+(x.total?roundRecord(x):'pending')} className={x.total?(x.correct===x.total?'good':x.correct===0?'bad':'mixed'):'muted'}>{short} {x.total?roundRecord(x):'…'}{x.total&&x.pending?' ·':''}</span>:null;
    return <button className={'day-cell'+(key===date?' selected':'')} aria-pressed={key===date} key={key} onClick={()=>onDay(key)}><b>{i+1}</b>{line('Teams','T',t)}{line('Players','P',p)}</button>;
   })}</div><div className="legend"><span>T · Team winners</span><span>P · Player forecasts</span><span>… · Pending</span></div>
- </section><section className="panel selected-results"><h2>{longDate(date)}</h2>{!selections.length&&<p>No recorded forecasts for this date.</p>}{selections.map(e=><button className="result-row" key={e.key} onClick={()=>onOpen(e.key)}><span><strong>{e.game.away.code} @ {e.game.home.code}</strong><small>{e.team?'Team '+indicators[e.team.result]:'Team unavailable'} · {e.player?'Player '+indicators[e.player.result]:'Player unavailable'}</small></span><Glyph name="right"/></button>)}</section></div>;
+ </section><div className="calendar-results">
+  <Tracker entries={entries} date={date}/>
+  <section className="panel selected-results"><h2>{longDate(date)}</h2>{!selections.length&&<p>No recorded forecasts for this date.</p>}{selections.map(e=><button className="result-row" key={e.key} onClick={()=>onOpen(e.key)}><span><strong>{e.game.away.code} @ {e.game.home.code}</strong><small>{e.team?'Team '+indicators[e.team.result]:'Team unavailable'} · {e.player?'Player '+indicators[e.player.result]:'Player unavailable'}</small></span><Glyph name="right"/></button>)}</section>
+ </div></div>;
 }
 
 const historyMetrics = { ...metrics, ptsAst:'Points + assists', rebAst:'Rebounds + assists' };
@@ -740,7 +742,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
    {!games.length&&!error&&<div className="panel empty">{data.date!==date?'Loading matchups…':data.verified?'No NBA games scheduled.':'The schedule is unavailable for this date.'}</div>}
    <div className="slate-tools"><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">Official NBA &amp; ESPN Data <BadgeCheck className="glyph source-verified" fill="currentColor" strokeWidth={2}/></a>{!data.previewMode&&<button className="text-button" disabled={busy||offline} onClick={()=>refresh(date,true)}><Glyph name="refresh"/>{busy?'Updating…':'Refresh'}</button>}</div>
    {games.length>0&&<div className="score-filters" role="group" aria-label="Filter games by status">{gameFilters.map(([value,label])=><button key={value} aria-pressed={gameFilter===value} onClick={()=>setGameFilter(value)}>{label}<span>{value==='all'?games.length:gamesByStatus[value]?.length??0}</span></button>)}</div>}
-  </section><aside className="sidebar"><Tracker entries={entries} date={date} onCalendar={()=>choose(date,'calendar')}/>
+  </section><aside className="sidebar">
   <section className="panel source-panel"><h3>Data & forecasts</h3><div><span>Team forecasts</span><b>{hasTeam}/{games.length}</b></div><div><span>Player projections</span><b>{hasPlayer}/{games.length}</b></div><div><span>Last update</span><b>{data.updatedAt?fmt(dateKey(data.updatedAt),{month:'short',day:'numeric'})+' · '+tipLabel(data.updatedAt):'Unavailable'}</b></div><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">NBA official schedule <Glyph name="external"/></a></section>
   {recent.length>0&&<section className="panel selected-results"><h3>Recent results</h3>{recent.map(e=><button className="result-row" key={e.key} onClick={()=>choose(e.date,'schedule',e.key,'prediction',e.date===slateDate())}><span><strong>{e.game.away.code} @ {e.game.home.code}</strong><small>{e.team?'Team '+indicators[e.team.result]:'Team unavailable'} · {e.player?'Player '+indicators[e.player.result]:'Player unavailable'}</small></span><Glyph name="right"/></button>)}</section>}
   </aside></div>
