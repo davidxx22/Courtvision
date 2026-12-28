@@ -97,7 +97,7 @@
  .app-shell .desktop-nav { display:grid; gap:8px; }
  .app-shell .desktop-nav button { padding:0; justify-content:center; width:44px; height:44px; }
  .app-shell .header-actions { margin-top:auto; }
- .app-shell .main,.app-shell .footer { margin-left:max(64px,calc((100% - 1256px) / 2)); width:min(calc(100% - 64px),1320px); }
+ .app-shell .main { margin-left:max(64px,calc((100% - 1256px) / 2)); width:min(calc(100% - 64px),1320px); }
 }
 @media (max-width:1050px) and (min-width:761px) {
  .match-grid.scoreboard-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -109,7 +109,7 @@
  .app-shell .brand { font-size:16px; }
  .app-shell .brand img { width:24px; height:24px; }
  .app-shell.matchup-open .header { display:none; }
- .app-shell .main,.app-shell .footer { padding-inline:16px; }
+ .app-shell .main { padding-inline:16px; }
  .calendar-view,.settings-view { padding-top:12px; }
  .scoreboard-head { min-height:28px; }
  .scoreboard-head h1 { font-size:16px; }
