@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { playerMarketExpiry } from '../lib/player-markets.mjs';
 import { applyFinals, recordForecast, resultAlert, trackedForecastsKey } from '../lib/tracked-forecasts.mjs';
 
@@ -22,7 +22,6 @@ function showResultNotifications(alerts) {
 
 export function useTrackedForecasts(data, prefs) {
  const [tracked,setTracked]=useState({});
- const [newAlerts,setNewAlerts]=useState([]);
  const latest=useRef(tracked);
  const notify=useRef(prefs.results);
  const checking=useRef(false);
@@ -106,9 +105,7 @@ export function useTrackedForecasts(data, prefs) {
       }
       return next;
      });
-     if(!alerts.length||!notify.current)return;
-     setNewAlerts(current=>[...alerts,...current].slice(0,5));
-     showResultNotifications(alerts);
+     if(alerts.length&&notify.current)showResultNotifications(alerts);
     };
     if(navigator.locks)await navigator.locks.request(trackedForecastsKey,commit);
     else commit();
@@ -131,7 +128,7 @@ export function useTrackedForecasts(data, prefs) {
  },[]);
 
  const trackPlayer=(game,player)=>updateTracked(entries=>recordForecast(entries,game,'player',player,Date.now(),true));
- const resultHistory=Object.values(tracked).flatMap(entry=>['team','player'].flatMap(field=>
-  entry[field]?.settledAt?[resultAlert(entry,field)]:[])).sort((a,b)=>b.settledAt-a.settledAt).slice(0,12);
- return {tracked,trackPlayer,resultHistory,newAlerts,clearAlerts:()=>setNewAlerts([])};
+ const resultHistory=useMemo(()=>Object.values(tracked).flatMap(entry=>['team','player'].flatMap(field=>
+  entry[field]?.settledAt?[resultAlert(entry,field)]:[])).sort((a,b)=>b.settledAt-a.settledAt),[tracked]);
+ return {tracked,trackPlayer,resultHistory};
 }

@@ -48,12 +48,16 @@
 .match-navigation .back-button { display:grid; place-items:center; width:36px; height:36px; border:1px solid #2b2b2b; border-radius:50%; background:#141414; padding:0; color:var(--text); }
 .match-navigation .back-button .glyph { width:24px; height:24px; stroke-width:2.5; }
 .game-strip { gap:8px; }
-.game-strip button { min-width:112px; min-height:42px; padding:2px 0 4px; color:var(--secondary); font-size:13px; font-weight:500; }
+.game-strip button { width:clamp(100px,calc((100% - 16px) / 3),120px); min-height:44px; padding:2px 0 4px; color:var(--secondary); font-size:13px; font-weight:500; }
 .game-strip button[aria-current=true] { color:var(--text); border-color:#199164; }
-.game-strip button > span { display:flex; align-items:center; justify-content:center; gap:2px; }
-.game-strip button > small { display:block; color:var(--text); font-weight:700; font-size:12px; line-height:1.25; font-variant-numeric:tabular-nums; }
+.game-strip button:focus-visible { outline-offset:-2px; }
+.strip-matchup,.strip-score { display:flex; align-items:center; justify-content:center; gap:4px; margin-top:2px; }
+.game-strip button > small { display:block; color:var(--text); font-weight:700; font-size:11px; line-height:1.25; font-variant-numeric:tabular-nums; }
+.game-strip button > .strip-live { color:var(--green); }
 .game-strip .team-logo.small { width:15px; height:15px; }
 .game-strip .team-logo.small img { width:14px; height:14px; }
+.strip-score { font-size:14px; font-variant-numeric:tabular-nums; line-height:1.15; }
+.strip-winner { color:var(--text); font-weight:750; }
 .strip-at { color:var(--muted); }
 .detail-view .detail-head { padding:12px 0 16px; gap:8px; }
 .match-side { display:flex; align-items:center; gap:8px; min-width:0; }
@@ -70,10 +74,15 @@
 .match-tabs button { height:42px; padding:4px; min-height:0; font-size:16px; font-weight:750; }
 .match-tabs button[aria-pressed=true] { color:var(--green); border-bottom-color:#199164; }
 .matchup-team-form { margin-top:12px; }
-.result-notice { padding:8px 12px; margin-bottom:12px; }
-.result-notice .text-button { margin:4px 0 0; }
-.result-alerts { margin-top:18px; }
-.result-alerts .result-row small,.result-notice .result-row small { white-space:normal; }
+.notification-list { max-width:720px; }
+.notification-list ul { list-style:none; margin:0; padding:0 14px; }
+.notification-list li+li { border-top:1px solid var(--line); }
+.notification-list .result-row { padding:12px 4px; }
+.notification-list .result-row small { margin-top:2px; }
+.app-shell .notification { position:relative; width:44px; height:44px; border:1px solid transparent; background:transparent; }
+.app-shell .notification[aria-current=page] { color:var(--green); background:var(--raised); border-color:var(--line); }
+.notification-dot { position:absolute; top:9px; right:9px; width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 0 2px var(--panel-deep); }
+.app-shell .desktop-nav .glyph,.app-shell .mobile-nav .glyph,.app-shell .notification .glyph { width:21px; height:21px; stroke-width:2.4; }
 
 @media (hover:hover) {
  .date-strip button:hover,.game-strip button:hover,.score-open:hover { background:var(--raised); }
@@ -86,7 +95,6 @@
  .app-shell .brand span { display:none; }
  .app-shell .desktop-nav { display:grid; gap:8px; }
  .app-shell .desktop-nav button { padding:0; justify-content:center; width:44px; height:44px; }
- .app-shell .desktop-nav .glyph,.app-shell .notification .glyph { width:21px; height:21px; }
  .app-shell .header-actions { margin-top:auto; }
  .app-shell .main,.app-shell .footer { margin-left:max(64px,calc((100% - 1256px) / 2)); width:min(calc(100% - 64px),1320px); }
 }
@@ -99,7 +107,6 @@
  .app-shell .header-inner { min-height:46px; }
  .app-shell .brand { font-size:16px; }
  .app-shell .brand img { width:24px; height:24px; }
- .app-shell .notification { width:32px; height:32px; border:0; background:transparent; }
  .app-shell.matchup-open .header { display:none; }
  .app-shell .main,.app-shell .footer { padding-inline:16px; }
  .scoreboard-head { min-height:28px; }
@@ -116,7 +123,6 @@
  .app-shell .mobile-nav { display:grid; inset:auto 16px max(12px,env(safe-area-inset-bottom)); min-height:44px; padding:2px 4px; background:#171717ed; border:1px solid #303030; border-radius:26px; }
  .app-shell .mobile-nav button { display:grid; place-items:center; height:38px; min-height:38px; border-radius:20px; color:var(--secondary); border:0; }
  .app-shell .mobile-nav button[aria-current] { color:var(--text); background:#252525; }
- .app-shell .mobile-nav .glyph { width:21px; height:21px; stroke-width:2.4; }
 }
 @media (max-width:360px) {
  .match-side { gap:2px; }

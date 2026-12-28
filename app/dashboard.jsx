@@ -13,7 +13,7 @@ import { useTrackedForecasts } from './use-tracked-forecasts.js';
 import './scoreboard.css';
 import './player-stats.css';
 
-const icons={schedule:House,calendar:CalendarDays,settings:SettingsIcon,left:ChevronLeft,right:ChevronRight,down:ChevronDown,bell:Bell,external:ArrowUpRight,refresh:RefreshCw,verified:CircleCheck};
+const icons={schedule:House,calendar:CalendarDays,notifications:Bell,settings:SettingsIcon,left:ChevronLeft,right:ChevronRight,down:ChevronDown,external:ArrowUpRight,refresh:RefreshCw,verified:CircleCheck};
 function Glyph({name}){
  const Icon=icons[name];
  return <Icon className="glyph" aria-hidden="true" size={16} strokeWidth={1.5}/>;
@@ -21,8 +21,10 @@ function Glyph({name}){
 const fmt=(key,opts)=>dayLabel(key,opts);
 const longDate=(key)=>fmt(key,{weekday:'long',month:'long',day:'numeric'});
 const periods=['Day','Week','Month'];
+const pageViews=['calendar','notifications','settings'];
 const basePrefs={ready:false,results:true,daily:true};
 const snapshotKey='courtvision:board:';
+const notificationReadKey='courtvision:notifications-read';
 const roundRecord=(stats)=>stats.total?stats.correct+'/'+stats.total:'—';
 const indicators={correct:'Correct',incorrect:'Incorrect',pending:'Pending',void:'Excluded'};
 const gameFilters=[['all','All games'],['live','Live'],['scheduled','Scheduled'],['final','Final']];
@@ -69,12 +71,23 @@ function GameStrip({games,active,onOpen}) {
   if(chosen&&(chosen.offsetLeft<list.scrollLeft||chosen.offsetLeft+chosen.offsetWidth>list.scrollLeft+list.clientWidth)){
    list.scrollLeft=chosen.offsetLeft-(list.clientWidth-chosen.offsetWidth)/2;
   }
- },[active]);
+ },[active,games.length]);
  return <nav ref={strip} className="game-strip" aria-label="Games on this date">
-  {games.map(g=><button key={g.key} aria-current={g.key===active?'true':undefined} onClick={()=>onOpen(g.key)}>
-   <small>{g.status==='final'&&Number.isFinite(g.away.score)&&Number.isFinite(g.home.score)?g.away.score+'–'+g.home.score+' · Final':g.status==='scheduled'?tipLabel(g.time):status(g)}</small>
-   <span><Logo team={g.away} small/>{g.away.code}<span className="strip-at">@</span>{g.home.code}<Logo team={g.home} small/></span>
-  </button>)}
+  {games.map(g=>{
+   const scored=['final','live'].includes(g.status)&&Number.isFinite(g.away.score)&&Number.isFinite(g.home.score);
+   const label=g.status==='scheduled'&&status(g)==='Scheduled'?tipLabel(g.time):status(g);
+   const winner=winnerCode(g);
+   const matchup=scored?`${g.away.nickname} ${g.away.score}, ${g.home.nickname} ${g.home.score}`:`${g.away.nickname} at ${g.home.nickname}`;
+   return <button key={g.key} aria-current={g.key===active?'true':undefined} aria-label={`${label}, ${matchup}`} onClick={()=>onOpen(g.key)}>
+    <small className={g.status==='live'?'strip-live':undefined}>{label}</small>
+    <span className={scored?'strip-score':'strip-matchup'}>
+     <Logo team={g.away} small/>
+     {scored?<span><span className={winner===g.away.code?'strip-winner':undefined}>{g.away.score}</span>–<span className={winner===g.home.code?'strip-winner':undefined}>{g.home.score}</span></span>:
+      <span>{g.away.code} <span className="strip-at">@</span> {g.home.code}</span>}
+     <Logo team={g.home} small/>
+    </span>
+   </button>;
+  })}
  </nav>;
 }
 function DateStrip({dates,date,today,onDay}) {
@@ -489,7 +502,17 @@ function Detail({game,games,activeTab,onTab,onOpen,onClose,onTrackPlayer,restore
  <div className="sources"><a href={game.url} target="_blank" rel="noreferrer">{game.source} <Glyph name="external"/></a><a href={nbaInjuryUrl} target="_blank" rel="noreferrer">Official injury reports <Glyph name="external"/></a>{game.lockedAt&&<span>Forecast recorded {tipLabel(game.lockedAt)} PHT on {fmt(dateKey(game.lockedAt),{month:'short',day:'numeric'})}</span>}</div>
  </section>;
 }
-function Settings({data,prefs,setPrefs,install,installable,message,setMessage,resultHistory,onResult}) {
+function Notifications({alerts,onResult}) {
+ return <section className="panel notification-list" aria-label="Forecast results">
+  {alerts.length===0?<p className="empty">No result notifications yet.</p>:
+   <ul>{alerts.map(alert=><li key={alert.id}>
+    <button className="result-row" onClick={()=>onResult(alert.url)}>
+     <span><strong>{alert.title}</strong><small>{alert.body}</small></span><Glyph name="right"/>
+    </button>
+   </li>)}</ul>}
+ </section>;
+}
+function Settings({data,prefs,setPrefs,install,installable,message,setMessage}) {
  const [enabled,setEnabled]=useState(false);
  const [permission,setPermission]=useState('default');
  useEffect(()=>{
@@ -540,20 +563,21 @@ function Settings({data,prefs,setPrefs,install,installable,message,setMessage,re
   {data.pushKey?<button className="primary" onClick={()=>subscription(!enabled)}>{enabled?'Disable push notifications':'Enable push notifications'}</button>:
    <button className="primary" onClick={enableResultAlerts} disabled={permission==='granted'}>{permission==='granted'?'Device alerts allowed':'Enable device alerts'}</button>}
   {message&&<p role="status" className="help">{message}</p>}
-  {resultHistory.length>0&&<div className="result-alerts"><h3>Recent result alerts</h3>{resultHistory.map(alert=>
-   <button className="result-row" key={alert.id} onClick={()=>onResult(alert.url)}><span><strong>{alert.title}</strong><small>{alert.body}</small></span><Glyph name="right"/></button>)}</div>}
  </section><section className="panel stat-panel"><div className="section-label">Home screen</div><h2>Install Courtvision</h2><p>Open saved schedules and analyses from your home screen. Previously viewed data remains available offline.</p><button className="primary" onClick={install}>{installable?'Install app':'Show install instructions'}</button></section></div>;
 }
 
 export default function Dashboard({initial,initialView,initialGame,initialTab,initialFollowSlate,initialRestore}) {
- const [data,setData]=useState(initial), [date,setDate]=useState(initial.date), [view,setView]=useState(['calendar','settings'].includes(initialView)?initialView:'schedule');
+ const [data,setData]=useState(initial), [date,setDate]=useState(initial.date), [view,setView]=useState(pageViews.includes(initialView)?initialView:'schedule');
  const [gameKey,setGameKey]=useState(typeof initialGame==='string'?initialGame:null);
  const [gameTab,setGameTab]=useState(initialTab??'prediction');
  const [followSlate,setFollowSlate]=useState(initialFollowSlate);
  const [gameFilter,setGameFilter]=useState('all');
  const [offline,setOffline]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [prefs,setPrefs]=useState(basePrefs),[prompt,setPrompt]=useState(null),[notice,setNotice]=useState(''),[installHelp,setInstallHelp]=useState(false);
- const {tracked,trackPlayer,resultHistory,newAlerts,clearAlerts}=useTrackedForecasts(data,prefs);
+ const {tracked,trackPlayer,resultHistory}=useTrackedForecasts(data,prefs);
+ const [notificationReadAt,setNotificationReadAt]=useState(0);
+ const lastResultAt=resultHistory[0]?.settledAt??0;
+ const unreadResults=prefs.results&&view!=='notifications'&&lastResultAt>notificationReadAt;
  const requestId=useRef(0);
  const entries=useMemo(()=>{
   const merged=new Map(data.entries.map(entry=>[entry.key,entry]));
@@ -632,7 +656,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
     setDate(requested);
     readDate(requested);
    }
-   if(['calendar','settings'].includes(params.get('view')))setView(params.get('view'));
+   if(pageViews.includes(params.get('view')))setView(params.get('view'));
    if(params.has('game'))setGameKey(params.get('game'));
    if(params.has('tab'))setGameTab(params.get('tab'));
    const online=()=>{setOffline(false);readDate(new URLSearchParams(location.search).get('date')??slateDate());};
@@ -649,6 +673,18 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
    }
    return ()=>{window.removeEventListener('online',online);window.removeEventListener('offline',disconnected);window.removeEventListener('beforeinstallprompt',capture);};
  },[initial]);
+ useEffect(()=>{
+   const read=()=>{try{setNotificationReadAt(Number(localStorage.getItem(notificationReadKey))||0);}catch{}};
+   const onStorage=(event)=>{if(event.key===notificationReadKey||event.key===null)read();};
+   read();
+   window.addEventListener('storage',onStorage);
+   return ()=>window.removeEventListener('storage',onStorage);
+ },[]);
+ useEffect(()=>{
+   if(view!=='notifications'||lastResultAt<=notificationReadAt)return;
+   setNotificationReadAt(lastResultAt);
+   try{localStorage.setItem(notificationReadKey,String(lastResultAt));}catch{}
+ },[view,lastResultAt,notificationReadAt]);
  useEffect(()=>{
    if(!followSlate||view!=='schedule'||gameKey)return;
    let timer;
@@ -684,20 +720,15 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  const open=(key)=>choose(date,'schedule',key);
  const openResult=(url)=>{
   const params=new URLSearchParams(url.slice(2));
-  clearAlerts();
   choose(params.get('date'),'schedule',params.get('game'),'prediction',false);
  };
  const matchupOpen=view==='schedule'&&Boolean(game);
  return <div className={'app-shell'+(matchupOpen?' matchup-open':'')}>
  <header className="header"><div className="header-inner"><button className="brand" aria-label="Courtvision scores" onClick={()=>chooseSlate()}><img src="/icon-192.png" alt=""/><span>Courtvision</span></button>
   <nav className="desktop-nav" aria-label="Main navigation">{nav.map(([key,label])=><button key={key} title={label} aria-label={label} aria-current={view===key?'page':undefined} onClick={()=>navigate(key)}><Glyph name={key}/></button>)}</nav>
-  <div className="header-actions">{offline&&<span className="offline-label">Offline</span>}<button className="icon-button notification" aria-label="Notification settings" onClick={()=>choose(date,'settings')}><Glyph name="bell"/></button></div>
+  <div className="header-actions">{offline&&<span className="offline-label">Offline</span>}<button className="icon-button notification" aria-label={unreadResults?'Notifications, unread results':'Notifications'} aria-current={view==='notifications'?'page':undefined} onClick={()=>navigate('notifications')}><Glyph name="notifications"/>{unreadResults&&<span className="notification-dot" aria-hidden="true"/>}</button></div>
  </div></header>
  <main className="main">
- {newAlerts.length>0&&<section className="panel result-notice" aria-label="New forecast results">
-  <div aria-live="polite">{newAlerts.map(alert=><button className="result-row" key={alert.id} onClick={()=>openResult(alert.url)}><span><strong>{alert.title}</strong><small>{alert.body}</small></span><Glyph name="right"/></button>)}</div>
-  <button className="text-button" onClick={clearAlerts}>Dismiss</button>
- </section>}
  {view==='schedule'&&!game&&<>
   <section className="scoreboard-head"><h1>NBA</h1></section>
   <div className="date-toolbar"><button className="date-calendar icon-button" aria-label="Open results calendar" onClick={()=>choose(date,'calendar')}><Glyph name="calendar"/></button><DateStrip dates={dates} date={date} today={data.today} onDay={chooseSlate}/></div>
@@ -716,7 +747,8 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  </>}
  {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,'schedule',game.key,tab)} onOpen={open} onClose={()=>chooseSlate(followSlate?slateDate():date)} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}
  {view==='calendar'&&<><div className="page-title"><h1>Results calendar</h1></div><Calendar date={date} entries={entries} onDay={(d)=>choose(d,'calendar',null,'prediction',false)} onOpen={open}/></>}
- {view==='settings'&&<><div className="page-title"><h1>Settings</h1></div><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice} resultHistory={resultHistory} onResult={openResult}/></>}
+ {view==='notifications'&&<><div className="page-title"><h1>Notifications</h1></div><Notifications alerts={resultHistory} onResult={openResult}/></>}
+ {view==='settings'&&<><div className="page-title"><h1>Settings</h1></div><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice}/></>}
  {installHelp&&<div className="panel install-help"><h3>Install from your browser</h3><p>On iPhone or iPad, open this site in Safari and use Share → Add to Home Screen. In supported desktop and Android browsers, look for Install in the address bar or browser menu.</p><button onClick={()=>setInstallHelp(false)}>Close</button></div>}
  </main><footer className="footer"><span>Courtvision</span></footer>
  <nav className="mobile-nav" aria-label="Mobile navigation">{nav.map(([key,label])=><button key={key} aria-label={label} title={label} aria-current={view===key?'page':undefined} onClick={()=>navigate(key)}><Glyph name={key}/></button>)}</nav>
