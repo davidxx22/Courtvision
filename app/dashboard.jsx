@@ -675,6 +675,7 @@ function NotificationCard({alert,unread,onClear}) {
 }
 
 function Notifications({alerts,unread,onMarkAll,onClear,onClearAll,onClose}) {
+ const confirmation=useRef(null);
  const today=dateKey();
  const yesterday=shift(today,-1);
  const groups=new Map();
@@ -683,6 +684,11 @@ function Notifications({alerts,unread,onMarkAll,onClear,onClearAll,onClose}) {
   if(!groups.has(date))groups.set(date,[]);
   groups.get(date).push(alert);
  }
+ function confirmClearAll(){
+  const dialog=confirmation.current;
+  dialog.returnValue='';
+  dialog.showModal();
+ }
  return <section className="notification-inbox" aria-labelledby="notifications-heading">
   <header className="inbox-toolbar">
    <h1 id="notifications-heading">Notifications</h1>
@@ -690,7 +696,7 @@ function Notifications({alerts,unread,onMarkAll,onClear,onClearAll,onClose}) {
   </header>
   {alerts.length>0&&<div className="inbox-actions">
    {unread.size>0&&<button className="text-button inbox-mark-read" onClick={onMarkAll}>Mark all as read</button>}
-   <button className="text-button inbox-clear-all" onClick={onClearAll}><Glyph name="close"/>Clear all</button>
+   <button className="text-button inbox-clear-all" aria-haspopup="dialog" onClick={confirmClearAll}><Glyph name="close"/>Clear all</button>
   </div>}
   {[...groups].map(([date,items])=><details className="inbox-group" key={date} open>
    <summary className="inbox-group-toggle">
@@ -706,6 +712,17 @@ function Notifications({alerts,unread,onMarkAll,onClear,onClearAll,onClose}) {
     onClear={()=>onClear(alert.id)}/>)}</ul>
   </details>)}
   {groups.size===0&&<p className="panel empty inbox-empty" role="status">No notifications</p>}
+  <dialog ref={confirmation} className="inbox-confirm" aria-labelledby="inbox-confirm-title" aria-describedby="inbox-confirm-description"
+   onClose={event=>{if(event.currentTarget.returnValue==='clear')onClearAll();}}>
+   <form method="dialog">
+    <h2 id="inbox-confirm-title">Clear notifications?</h2>
+    <p id="inbox-confirm-description">This clears every alert in your inbox. Your forecasts and calendar results stay saved.</p>
+    <div className="inbox-confirm-actions">
+     <button type="submit" value="cancel">Cancel</button>
+     <button type="submit" value="clear">Clear all</button>
+    </div>
+   </form>
+  </dialog>
  </section>;
 }
 function Settings({data,prefs,setPrefs,install,installable,message,setMessage}) {

@@ -92,6 +92,12 @@ html:has(.notifications-open) { overscroll-behavior-x:none; }
 .inbox-clear-all.text-button { position:relative; isolation:isolate; gap:4px; min-height:44px; padding-inline:10px; background:transparent; color:var(--bad); }
 .inbox-clear-all::before { content:''; position:absolute; inset:7px 2px; z-index:-1; border-radius:8px; background:#261819; }
 .inbox-clear-all .glyph { width:14px; height:14px; }
+.inbox-confirm { width:min(340px,calc(100% - 32px)); padding:20px; border:1px solid #303030; border-radius:20px; background:var(--panel); color:var(--text); }
+.inbox-confirm::backdrop { background:rgb(0 0 0 / .65); }
+.inbox-confirm p { margin-top:8px; color:var(--secondary); }
+.inbox-confirm-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:20px; }
+.inbox-confirm-actions button { min-height:44px; padding:4px 8px; border:0; border-radius:999px; background:var(--raised); font-weight:600; }
+.inbox-confirm-actions button[value=clear] { background:#332223; color:var(--bad); }
 .inbox-cards { list-style:none; margin:0; padding:0 0 12px; }
 .inbox-swipe { --row-gap:12px; position:relative; min-width:0; overflow:hidden; margin-bottom:var(--row-gap); border-radius:16px; }
 .inbox-swipe:last-child { --row-gap:0px; }
