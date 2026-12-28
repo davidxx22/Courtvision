@@ -124,10 +124,7 @@ img { display: block; max-width: 100%; }
 .recap-team .team-logo img { width: 32px; height: 32px; }
 .recap-score > small { color: var(--muted); }
 .recap-score-line { display: flex; align-items: center; gap: 2px; color: var(--muted); font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; font-weight: 600; }
-.recap-winning { position: relative; color: var(--text); }
-.recap-winning .glyph { position: absolute; top: 50%; width: 12px; height: 12px; color: var(--brand-accent); transform: translateY(-50%); }
-.recap-winning:first-child .glyph { right: calc(100% + 2px); }
-.recap-winning:last-child .glyph { left: calc(100% + 2px); }
+.recap-winning { color: var(--text); }
 .recap-chevron { display: grid; place-items: center; color: var(--muted); }
 .recap-card[open] .recap-chevron { transform: rotate(180deg); }
 .recap-details { margin-inline: 12px; border-top: 1px solid var(--line); }

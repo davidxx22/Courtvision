@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, BadgeCheck, Bell, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, House, Loader, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
+import { ArrowUpRight, BadgeCheck, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, House, Loader, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
 import { average, dateKey, dayLabel, nextSlateChange, shift, slateDate, tipLabel, summary, round, signed } from '../lib/shared.mjs';
 import { analyze, hitsStatLine, metrics, rankPlayerMarkets } from '../lib/analysis.mjs';
 import { teamAssets } from '../lib/team-assets.mjs';
@@ -14,7 +14,7 @@ import { useTrackedForecasts } from './use-tracked-forecasts.js';
 import './scoreboard.css';
 import './player-stats.css';
 
-const icons={schedule:House,calendar:CalendarDays,notifications:Bell,settings:SettingsIcon,left:ChevronLeft,right:ChevronRight,down:ChevronDown,check:Check,external:ArrowUpRight,refresh:RefreshCw};
+const icons={schedule:House,calendar:CalendarDays,notifications:Bell,settings:SettingsIcon,left:ChevronLeft,right:ChevronRight,down:ChevronDown,external:ArrowUpRight,refresh:RefreshCw};
 function Glyph({name}){
  const Icon=icons[name];
  return <Icon className="glyph" aria-hidden="true" size={16} strokeWidth={1.5}/>;
@@ -182,9 +182,9 @@ function ResultMatchCard({entry,game,onOpen}) {
    <span className="recap-team"><Logo team={away}/><span>{away.nickname??away.code}</span></span>
    <span className="recap-score">
     {hasScore?<span className="recap-score-line">
-     <span className={winner===away.code?'recap-winning':undefined}>{winner===away.code&&<Glyph name="check"/>}{away.score}</span>
+     <span className={winner===away.code?'recap-winning':undefined}>{away.score}</span>
      <span>–</span>
-     <span className={winner===home.code?'recap-winning':undefined}>{home.score}{winner===home.code&&<Glyph name="check"/>}</span>
+     <span className={winner===home.code?'recap-winning':undefined}>{home.score}</span>
     </span>:gameStatus==='Scheduled'?<b>{tipLabel(game.time)}</b>:null}
     <small>{statusLabel}</small>
    </span>
