@@ -27,7 +27,6 @@ const snapshotKey='courtvision:board:';
 const notificationReadKey='courtvision:notifications-read';
 const roundRecord=(stats)=>stats.total?stats.correct+'/'+stats.total:'—';
 const indicators={correct:'Correct',incorrect:'Incorrect',pending:'Pending',void:'Excluded'};
-const gameFilters=[['all','All games'],['live','Live'],['scheduled','Scheduled'],['final','Final']];
 function status(game){
  if(game.status==='scheduled'&&Date.parse(game.time)<Date.now())return 'Awaiting result';
  return {scheduled:'Scheduled',live:'Live',final:'Final',postponed:'Postponed',canceled:'Canceled'}[game.status]??game.status;
@@ -573,7 +572,6 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  const [gameKey,setGameKey]=useState(typeof initialGame==='string'?initialGame:null);
  const [gameTab,setGameTab]=useState(initialTab??'prediction');
  const [followSlate,setFollowSlate]=useState(initialFollowSlate);
- const [gameFilter,setGameFilter]=useState('all');
  const [offline,setOffline]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [prefs,setPrefs]=useState(basePrefs),[prompt,setPrompt]=useState(null),[notice,setNotice]=useState(''),[installHelp,setInstallHelp]=useState(false);
  const {tracked,trackPlayer,resultHistory}=useTrackedForecasts(data,prefs);
@@ -629,7 +627,6 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
    }
  }
  function choose(nextDate,nextView=view,nextGame=null,nextTab='prediction',follow=followSlate){
-  if(nextDate!==date)setGameFilter('all');
   setDate(nextDate);setView(nextView);setGameKey(nextGame);setGameTab(nextTab);setFollowSlate(follow);
   updateAddress(nextDate,nextView,nextGame,nextTab,follow);
   if(nextDate!==data.date)readDate(nextDate);
@@ -713,8 +710,6 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  }
  const hasTeam=games.filter(g=>g.analysis.team).length;
  const hasPlayer=games.filter(g=>g.analysis.player).length;
- const gamesByStatus=games.reduce((groups,g)=>{(groups[g.status]??=[]).push(g);return groups;},{});
- const visibleGames=gameFilter==='all'?games:gamesByStatus[gameFilter]??[];
  const recent=entries.filter(e=>[e.team,e.player].some(x=>['correct','incorrect'].includes(x?.result)))
    .sort((a,b)=>Date.parse(b.game.time)-Date.parse(a.game.time)).slice(0,4);
  const nav=[['schedule','Scores'],['calendar','Calendar'],['settings','Settings']];
@@ -737,11 +732,9 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   <div className="dashboard-grid"><section aria-labelledby="matchups-heading">
    <div className="section-top slate-title"><h2 id="matchups-heading">Games <span className="sr-only">on {longDate(date)}</span></h2><a className="standings-link" href="https://www.nba.com/standings" target="_blank" rel="noreferrer">Standings <Glyph name="right"/></a></div>
    {error&&<p className="help" role="status">{error}</p>}
-   {visibleGames.length>0&&<div className="match-grid scoreboard-grid" style={{'--mobile-game-rows':Math.min(4,Math.ceil(visibleGames.length/2))}}>{visibleGames.map(g=><MatchCard key={g.key} game={g} onOpen={()=>open(g.key)}/>)}</div>}
-   {games.length>0&&!visibleGames.length&&<div className="panel empty" role="status">No {gameFilter==='final'?'final':gameFilter} games on this date.</div>}
+   {games.length>0&&<div className="match-grid scoreboard-grid" style={{'--mobile-game-rows':Math.min(4,Math.ceil(games.length/2))}}>{games.map(g=><MatchCard key={g.key} game={g} onOpen={()=>open(g.key)}/>)}</div>}
    {!games.length&&!error&&<div className="panel empty">{data.date!==date?'Loading matchups…':data.verified?'No NBA games scheduled.':'The schedule is unavailable for this date.'}</div>}
    <div className="slate-tools"><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">Official NBA &amp; ESPN Data <BadgeCheck className="glyph source-verified" fill="currentColor" strokeWidth={2}/></a>{!data.previewMode&&<button className="text-button" disabled={busy||offline} onClick={()=>refresh(date,true)}><Glyph name="refresh"/>{busy?'Updating…':'Refresh'}</button>}</div>
-   {games.length>0&&<div className="score-filters" role="group" aria-label="Filter games by status">{gameFilters.map(([value,label])=><button key={value} aria-pressed={gameFilter===value} onClick={()=>setGameFilter(value)}>{label}<span>{value==='all'?games.length:gamesByStatus[value]?.length??0}</span></button>)}</div>}
   </section><aside className="sidebar">
   <section className="panel source-panel"><h3 className="card-title">Data &amp; forecasts</h3><div><span>Team forecasts</span><b>{hasTeam}/{games.length}</b></div><div><span>Player projections</span><b>{hasPlayer}/{games.length}</b></div><div><span>Last update</span><b>{data.updatedAt?fmt(dateKey(data.updatedAt),{month:'short',day:'numeric'})+' · '+tipLabel(data.updatedAt):'Unavailable'}</b></div><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">NBA official schedule <Glyph name="external"/></a></section>
   {recent.length>0&&<section className="panel selected-results"><h3 className="card-title">Recent results</h3>{recent.map(e=><button className="result-row" key={e.key} onClick={()=>choose(e.date,'schedule',e.key,'prediction',e.date===slateDate())}><span><strong>{e.game.away.code} @ {e.game.home.code}</strong><small>{e.team?'Team '+indicators[e.team.result]:'Team unavailable'} · {e.player?'Player '+indicators[e.player.result]:'Player unavailable'}</small></span><Glyph name="right"/></button>)}</section>}

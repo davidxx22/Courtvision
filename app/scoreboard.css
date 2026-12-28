@@ -18,10 +18,6 @@
 .slate-title h2 { color:var(--secondary); font-size:20px; font-weight:750; }
 .standings-link { color:var(--green); display:inline-flex; align-items:center; gap:4px; font-size:16px; font-weight:700; }
 .standings-link:hover { color:var(--green); text-decoration:underline; }
-.score-filters { display:flex; flex-wrap:wrap; gap:4px; }
-.score-filters button { display:flex; align-items:center; gap:6px; min-height:36px; border:0; border-bottom:2px solid transparent; padding:4px 8px; background:transparent; color:var(--muted); font-size:12px; font-weight:550; }
-.score-filters button[aria-pressed=true] { color:var(--text); border-color:var(--green); }
-.score-filters button span { font-size:11px; font-variant-numeric:tabular-nums; }
 .slate-tools { display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:36px; padding-block:4px; }
 .slate-tools a { display:inline-flex; gap:4px; align-items:center; font-size:11px; color:var(--muted); font-weight:650; }
 .slate-tools .source-verified { width:12px; height:12px; }
@@ -87,7 +83,7 @@
 
 @media (hover:hover) {
  .date-strip button:hover,.game-strip button:hover,.score-open:hover { background:var(--raised); }
- .score-filters button:hover,.back-button:hover { color:var(--text); }
+ .back-button:hover { color:var(--text); }
 }
 @media (min-width:761px) {
  .app-shell .header { position:fixed; inset:0 auto 0 0; z-index:5; width:64px; border-bottom:0; border-right:1px solid var(--line); }
