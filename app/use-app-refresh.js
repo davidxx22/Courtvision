@@ -85,5 +85,5 @@ export function useAppRefresh(scrollRef) {
  },[refreshApp,scrollRef]);
 
  const pullHeight=refreshing?pullThreshold:pull;
- return {dragging,pull,pullHeight,refreshApp,refreshing,refreshNotice};
+ return {dragging,pull,pullHeight,refreshing,refreshNotice};
 }

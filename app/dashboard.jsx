@@ -514,7 +514,7 @@ function Notifications({alerts,onResult}) {
    </li>)}</ul>}
  </section>;
 }
-function Settings({data,prefs,setPrefs,install,installable,message,setMessage,refreshApp,refreshing}) {
+function Settings({data,prefs,setPrefs,install,installable,message,setMessage}) {
  const [enabled,setEnabled]=useState(false);
  const [permission,setPermission]=useState('default');
  useEffect(()=>{
@@ -565,7 +565,7 @@ function Settings({data,prefs,setPrefs,install,installable,message,setMessage,re
   {data.pushKey?<button className="primary" onClick={()=>subscription(!enabled)}>{enabled?'Disable push notifications':'Enable push notifications'}</button>:
    <button className="primary" onClick={enableResultAlerts} disabled={permission==='granted'}>{permission==='granted'?'Device alerts allowed':'Enable device alerts'}</button>}
   {message&&<p role="status" className="help">{message}</p>}
- </section><section className="panel stat-panel"><div className="section-label">Home screen</div><h2>Install Courtvision</h2><p>Open saved schedules and analyses from your home screen. Previously viewed data remains available offline.</p><button className="primary" onClick={install}>{installable?'Install app':'Show install instructions'}</button><button className="text-button" onClick={refreshApp} disabled={refreshing}><Glyph name="refresh"/>{refreshing?'Refreshing…':'Refresh app'}</button></section></div>;
+ </section><section className="panel stat-panel"><div className="section-label">Home screen</div><h2>Install Courtvision</h2><p>Open saved schedules and analyses from your home screen. Previously viewed data remains available offline.</p><button className="primary" onClick={install}>{installable?'Install app':'Show install instructions'}</button></section></div>;
 }
 
 export default function Dashboard({initial,initialView,initialGame,initialTab,initialFollowSlate,initialRestore}) {
@@ -581,7 +581,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  const unreadResults=prefs.results&&view!=='notifications'&&lastResultAt>notificationReadAt;
  const requestId=useRef(0);
  const contentScroll=useRef(null);
- const {dragging,pull,pullHeight,refreshApp,refreshing,refreshNotice}=useAppRefresh(contentScroll);
+ const {dragging,pull,pullHeight,refreshing,refreshNotice}=useAppRefresh(contentScroll);
  const entries=useMemo(()=>{
   const merged=new Map(data.entries.map(entry=>[entry.key,entry]));
   for(const entry of Object.values(tracked)){
@@ -756,7 +756,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,'schedule',game.key,tab)} onOpen={open} onClose={()=>chooseSlate(followSlate?slateDate():date)} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}
  {view==='calendar'&&<><h1 className="sr-only">Results calendar</h1><Calendar date={date} entries={entries} onDay={(d)=>choose(d,'calendar',null,'prediction',false)} onOpen={open}/></>}
  {view==='notifications'&&<><div className="page-title"><h1>Notifications</h1></div><Notifications alerts={resultHistory} onResult={openResult}/></>}
- {view==='settings'&&<><h1 className="sr-only">Settings</h1><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice} refreshApp={refreshApp} refreshing={refreshing}/></>}
+ {view==='settings'&&<><h1 className="sr-only">Settings</h1><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice}/></>}
  {installHelp&&<div className="panel install-help"><h3>Install from your browser</h3><p>On iPhone or iPad, open this site in Safari and use Share → Add to Home Screen. In supported desktop and Android browsers, look for Install in the address bar or browser menu.</p><button onClick={()=>setInstallHelp(false)}>Close</button></div>}
  </main>
  </div>
