@@ -81,7 +81,6 @@ img { display: block; max-width: 100%; }
 .source-panel .card-title { margin-bottom: 8px; }
 .source-panel > div { display: flex; justify-content: space-between; gap: 8px; padding-block: 8px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .source-panel b { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
-.source-panel a { display: inline-flex; align-items: center; gap: 4px; margin-top: 12px; font-size: 12px; }
 .selected-results p { margin-top: 8px; color: var(--muted); }
 .result-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; }
 .result-row:last-child { border-bottom: 0; }
