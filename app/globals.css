@@ -94,12 +94,15 @@ img { display: block; max-width: 100%; }
 .calendar-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; }
 .calendar-controls { display: flex; gap: 4px; }
 .calendar-controls .icon-button { background: transparent; }
-.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.weekday { color: var(--muted); text-align: center; font-size: 12px; padding-bottom: 6px; }
+.calendar-weekdays, .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 4px; }
+.calendar-weekdays { margin-bottom: 4px; }
+.calendar-grid { row-gap: clamp(22px, 8vw, 34px); }
+.weekday { color: var(--muted); text-align: center; font-size: 12px; }
 .day-cell { display: grid; place-items: center; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 6px; background: transparent; font-size: 16px; font-variant-numeric: tabular-nums; }
 .day-cell.adjacent-month { color: #767676; }
-.day-cell[aria-pressed=true] { color: var(--text); background: #262626; font-weight: 650; }
-.day-cell[aria-current=date] { color: var(--ink); background: var(--brand-accent); font-weight: 700; }
+.day-number { display: grid; place-items: center; width: min(100%, 36px); aspect-ratio: 1; border-radius: 50%; }
+.day-cell[aria-pressed=true] .day-number { color: var(--text); background: #262626; font-weight: 650; }
+.day-cell[aria-current=date] .day-number { color: var(--ink); background: var(--brand-accent); font-weight: 700; }
 
 .detail-view { max-width: 1120px; margin-inline: auto; }
 .detail-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 16px; }
@@ -209,7 +212,7 @@ select, input[type=number] { min-height: 36px; border: 1px solid var(--line); bo
 
 @media (hover: hover) {
   .desktop-nav button:hover, .icon-button:hover, .text-button:hover, .result-row:hover { color: var(--text); background: var(--raised); }
-  .day-cell:not([aria-current=date]):not([aria-pressed=true]):hover { background: var(--raised); }
+  .day-cell:not([aria-current=date]):not([aria-pressed=true]):hover .day-number { background: var(--raised); }
 }
 @media (prefers-reduced-motion: no-preference) {
   button, a { transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease); }
