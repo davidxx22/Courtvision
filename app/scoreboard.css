@@ -80,6 +80,9 @@
 .app-shell .notification[aria-current=page] { color:var(--green); background:var(--raised); border-color:var(--line); }
 .notification-dot { position:absolute; top:9px; right:9px; width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 0 2px var(--panel-deep); }
 .app-shell .desktop-nav .glyph,.app-shell .mobile-nav .glyph,.app-shell .notification .glyph { width:21px; height:21px; stroke-width:2.4; }
+.pull-refresh { display:none; }
+
+@keyframes pull-spin { to { transform:rotate(360deg); } }
 
 @media (hover:hover) {
  .date-strip button:hover,.game-strip button:hover,.score-open:hover { background:var(--raised); }
@@ -108,7 +111,13 @@
   height:100dvh;
   padding-top:env(safe-area-inset-top);
  }
- .app-scroll { min-width:0; overflow:auto; overscroll-behavior-y:contain; }
+ .app-scroll { min-width:0; overflow:auto; overscroll-behavior-y:none; }
+ .pull-refresh { display:grid; place-items:center; height:var(--pull-distance,0px); overflow:hidden; color:var(--muted); transition:height 180ms var(--ease); }
+ .pull-refresh[data-dragging] { transition:none; }
+ .pull-spinner { opacity:var(--pull-opacity,0); transform:rotate(var(--pull-rotation,0deg)); }
+ .pull-spinner path:nth-child(n+4) { opacity:.55; }
+ .pull-spinner path:nth-child(n+6) { opacity:.25; }
+ .pull-refresh[data-refreshing] .pull-spinner { animation:pull-spin 850ms steps(8) infinite; }
  .app-shell .main { min-height:0; padding-block:0 calc(60px + var(--mobile-nav-bottom)); }
  .app-shell .header-inner { min-height:46px; }
  .app-shell .brand { font-size:16px; }
@@ -133,6 +142,10 @@
 }
 @media (max-width:760px) and (display-mode:standalone) {
  .app-shell { height:100lvh; }
+}
+@media (prefers-reduced-motion:reduce) {
+ .pull-refresh { transition:none; }
+ .pull-refresh[data-refreshing] .pull-spinner { animation:none; }
 }
 @media (max-width:360px) {
  .match-side { gap:2px; }

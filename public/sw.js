@@ -16,7 +16,7 @@ self.addEventListener('fetch',event=>{
   const isStatic=url.pathname.startsWith('/_next/static/')||url.pathname.startsWith('/teams/');
   if(isStatic){const stored=await cache.match(req);if(stored)return stored;}
   try{
-   const response=await fetch(req);
+   const response=await fetch(req,nav?{cache:'reload'}:undefined);
    if(response.ok){
     await cache.put(req,response.clone()).catch(()=>{});
     if(nav&&url.pathname==='/'&&!url.search)await cache.put('/',response.clone()).catch(()=>{});

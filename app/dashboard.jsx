@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, BadgeCheck, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, House, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
+import { ArrowUpRight, BadgeCheck, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, House, Loader, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
 import { average, dateKey, dayLabel, nextSlateChange, shift, slateDate, tipLabel, summary, round, signed } from '../lib/shared.mjs';
 import { analyze, hitsStatLine, metrics, rankPlayerMarkets } from '../lib/analysis.mjs';
 import { teamAssets } from '../lib/team-assets.mjs';
@@ -9,6 +9,7 @@ import { playerAvailability } from '../lib/player-availability.mjs';
 import { nbaInjuryUrl } from '../lib/official-availability.mjs';
 import { oneXBetNbaUrl, parseEnteredMarkets, validPlayerLine } from '../lib/player-markets.mjs';
 import { screenshotMarketDraft } from '../lib/market-screenshot.mjs';
+import { useAppRefresh } from './use-app-refresh.js';
 import { useTrackedForecasts } from './use-tracked-forecasts.js';
 import './scoreboard.css';
 import './player-stats.css';
@@ -513,7 +514,7 @@ function Notifications({alerts,onResult}) {
    </li>)}</ul>}
  </section>;
 }
-function Settings({data,prefs,setPrefs,install,installable,message,setMessage}) {
+function Settings({data,prefs,setPrefs,install,installable,message,setMessage,refreshApp,refreshing}) {
  const [enabled,setEnabled]=useState(false);
  const [permission,setPermission]=useState('default');
  useEffect(()=>{
@@ -564,7 +565,7 @@ function Settings({data,prefs,setPrefs,install,installable,message,setMessage}) 
   {data.pushKey?<button className="primary" onClick={()=>subscription(!enabled)}>{enabled?'Disable push notifications':'Enable push notifications'}</button>:
    <button className="primary" onClick={enableResultAlerts} disabled={permission==='granted'}>{permission==='granted'?'Device alerts allowed':'Enable device alerts'}</button>}
   {message&&<p role="status" className="help">{message}</p>}
- </section><section className="panel stat-panel"><div className="section-label">Home screen</div><h2>Install Courtvision</h2><p>Open saved schedules and analyses from your home screen. Previously viewed data remains available offline.</p><button className="primary" onClick={install}>{installable?'Install app':'Show install instructions'}</button></section></div>;
+ </section><section className="panel stat-panel"><div className="section-label">Home screen</div><h2>Install Courtvision</h2><p>Open saved schedules and analyses from your home screen. Previously viewed data remains available offline.</p><button className="primary" onClick={install}>{installable?'Install app':'Show install instructions'}</button><button className="text-button" onClick={refreshApp} disabled={refreshing}><Glyph name="refresh"/>{refreshing?'Refreshing…':'Refresh app'}</button></section></div>;
 }
 
 export default function Dashboard({initial,initialView,initialGame,initialTab,initialFollowSlate,initialRestore}) {
@@ -580,6 +581,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  const unreadResults=prefs.results&&view!=='notifications'&&lastResultAt>notificationReadAt;
  const requestId=useRef(0);
  const contentScroll=useRef(null);
+ const {dragging,pull,refreshApp,refreshing,refreshNotice}=useAppRefresh(contentScroll);
  const entries=useMemo(()=>{
   const merged=new Map(data.entries.map(entry=>[entry.key,entry]));
   for(const entry of Object.values(tracked)){
@@ -726,11 +728,17 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  const matchupOpen=view==='schedule'&&Boolean(game);
  return <div className={'app-shell'+(matchupOpen?' matchup-open':'')}>
  <div className="app-scroll" ref={contentScroll}>
+ <div className="pull-refresh" aria-hidden="true" data-dragging={dragging||undefined} data-refreshing={refreshing||undefined}
+  style={{'--pull-distance':pull+'px','--pull-rotation':pull*2+'deg','--pull-opacity':Math.min(1,pull/42)}}>
+  <Loader className="pull-spinner" size={28} strokeWidth={2.5}/>
+ </div>
+ <div className="sr-only" role="status">{refreshing?'Refreshing Courtvision…':''}</div>
  <header className="header"><div className="header-inner"><button className="brand" aria-label="Courtvision scores" onClick={()=>chooseSlate()}><img src="/icon-192.png" alt=""/><span>Courtvision</span></button>
   <nav className="desktop-nav" aria-label="Main navigation">{nav.map(([key,label])=><button key={key} title={label} aria-label={label} aria-current={view===key?'page':undefined} onClick={()=>navigate(key)}><Glyph name={key}/></button>)}</nav>
   <div className="header-actions">{offline&&<span className="offline-label">Offline</span>}<button className="icon-button notification" aria-label={unreadResults?'Notifications, unread results':'Notifications'} aria-current={view==='notifications'?'page':undefined} onClick={()=>navigate('notifications')}><Glyph name="notifications"/>{unreadResults&&<span className="notification-dot" aria-hidden="true"/>}</button></div>
  </div></header>
  <main className="main">
+ {refreshNotice&&<p className="help" role="status">{refreshNotice}</p>}
  {view==='schedule'&&!game&&<>
   <section className="scoreboard-head"><h1>NBA</h1></section>
   <div className="date-toolbar"><button className="date-calendar icon-button" aria-label="Open results calendar" onClick={()=>choose(date,'calendar')}><Glyph name="calendar"/></button><DateStrip dates={dates} date={date} today={data.today} onDay={chooseSlate}/></div>
@@ -748,7 +756,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,'schedule',game.key,tab)} onOpen={open} onClose={()=>chooseSlate(followSlate?slateDate():date)} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}
  {view==='calendar'&&<><h1 className="sr-only">Results calendar</h1><Calendar date={date} entries={entries} onDay={(d)=>choose(d,'calendar',null,'prediction',false)} onOpen={open}/></>}
  {view==='notifications'&&<><div className="page-title"><h1>Notifications</h1></div><Notifications alerts={resultHistory} onResult={openResult}/></>}
- {view==='settings'&&<><h1 className="sr-only">Settings</h1><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice}/></>}
+ {view==='settings'&&<><h1 className="sr-only">Settings</h1><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice} refreshApp={refreshApp} refreshing={refreshing}/></>}
  {installHelp&&<div className="panel install-help"><h3>Install from your browser</h3><p>On iPhone or iPad, open this site in Safari and use Share → Add to Home Screen. In supported desktop and Android browsers, look for Install in the address bar or browser menu.</p><button onClick={()=>setInstallHelp(false)}>Close</button></div>}
  </main>
  </div>
