@@ -137,8 +137,8 @@ function Calendar({date,entries,onDay,onOpen}) {
    return <button className={'day-cell'+(key===date?' selected':'')} aria-pressed={key===date} key={key} onClick={()=>onDay(key)}><b>{i+1}</b>{line('Teams','T',t)}{line('Players','P',p)}</button>;
   })}</div><div className="legend"><span>T · Team winners</span><span>P · Player forecasts</span><span>… · Pending</span></div>
  </section><div className="calendar-results">
-  <Tracker entries={entries} date={date}/>
   <section className="panel selected-results"><h2>{longDate(date)}</h2>{!selections.length&&<p>No recorded forecasts for this date.</p>}{selections.map(e=><button className="result-row" key={e.key} onClick={()=>onOpen(e.key)}><span><strong>{e.game.away.code} @ {e.game.home.code}</strong><small>{e.team?'Team '+indicators[e.team.result]:'Team unavailable'} · {e.player?'Player '+indicators[e.player.result]:'Player unavailable'}</small></span><Glyph name="right"/></button>)}</section>
+  <Tracker entries={entries} date={date}/>
  </div></div>;
 }
 
