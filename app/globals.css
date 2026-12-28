@@ -128,12 +128,23 @@ img { display: block; max-width: 100%; }
 .recap-chevron { display: grid; place-items: center; color: var(--muted); }
 .recap-card[open] .recap-chevron { transform: rotate(180deg); }
 .recap-details { margin-inline: 12px; border-top: 1px solid var(--line); }
-.recap-result { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding-block: 12px; border-bottom: 1px solid var(--line); }
+.recap-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(60px, 22%, 96px) clamp(84px, 22%, 96px);
+  grid-template-areas: "forecast-label actual-label ." "forecast actual verdict";
+  align-items: baseline;
+  gap: 4px 8px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
 .recap-result:last-child { border-bottom: 0; }
-.recap-value { display: grid; gap: 4px; min-width: 0; }
-.recap-value span { color: var(--muted); font-size: 12px; }
-.recap-value b { font-weight: 500; overflow-wrap: anywhere; }
-.recap-verdict { grid-column: 3; padding: 4px 8px; border-radius: 8px; color: var(--secondary); background: var(--raised); font-size: 12px; }
+.recap-forecast-label { grid-area: forecast-label; }
+.recap-actual-label { grid-area: actual-label; }
+.recap-prediction { grid-area: forecast; }
+.recap-actual { grid-area: actual; }
+.recap-forecast-label, .recap-actual-label { color: var(--muted); font-size: 12px; }
+.recap-prediction, .recap-actual { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.recap-verdict { grid-area: verdict; padding: 4px 8px; border-radius: 8px; color: var(--secondary); background: var(--raised); font-size: 12px; text-align: center; }
 .recap-verdict[data-result=correct] { color: #a6dfbc; background: #192c22; }
 .recap-verdict[data-result=incorrect] { color: var(--bad); background: #301d20; }
 .recap-matchup-link { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; font-size: 13px; }

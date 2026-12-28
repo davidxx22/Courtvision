@@ -155,8 +155,9 @@ function Calendar({date,today,entries,onDay}) {
 }
 function RecapResult({label,prediction,actualLabel,actual,result}) {
  return <div className="recap-result">
-  <div className="recap-value"><span>{label}</span><b>{prediction}</b></div>
-  {actual&&<div className="recap-value"><span>{actualLabel}</span><b>{actual}</b></div>}
+  <span className="recap-forecast-label">{label}</span>
+  <b className="recap-prediction">{prediction}</b>
+  {actual&&<><span className="recap-actual-label">{actualLabel}</span><b className="recap-actual">{actual}</b></>}
   <span className="recap-verdict" data-result={result??'unavailable'}>{indicators[result]??'Unavailable'}</span>
  </div>;
 }
