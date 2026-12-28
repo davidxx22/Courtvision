@@ -90,7 +90,7 @@ img { display: block; max-width: 100%; }
 .page-title { margin: 0 0 20px; }
 .page-title p { color: var(--muted); margin-top: 4px; }
 .calendar-view, .settings-view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(264px, 320px); gap: 16px; align-items: start; }
-.calendar-panel { --calendar-week-gap: clamp(22px, 8vw, 34px); padding-bottom: var(--calendar-week-gap); }
+.calendar-panel { --calendar-week-gap: clamp(6px, calc(8vw - 22px), 12px); padding-bottom: var(--calendar-week-gap); }
 .calendar-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; }
 .calendar-controls { display: flex; gap: 4px; }
 .calendar-controls .icon-button { background: transparent; }
@@ -98,9 +98,10 @@ img { display: block; max-width: 100%; }
 .calendar-weekdays { margin-bottom: 4px; }
 .calendar-grid { row-gap: var(--calendar-week-gap); }
 .weekday { color: var(--muted); text-align: center; font-size: 12px; }
-.day-cell { display: grid; place-items: center; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 6px; background: transparent; font-size: 16px; font-variant-numeric: tabular-nums; }
+.day-cell { display: grid; grid-template-rows: 44px 22px; place-items: center; min-width: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; font-size: 16px; font-variant-numeric: tabular-nums; }
 .day-cell.adjacent-month { color: #767676; }
 .day-number { display: grid; place-items: center; width: min(100%, 36px); aspect-ratio: 1; border-radius: 50%; }
+.day-records { display: grid; align-self: start; font-size: 11px; font-weight: 600; line-height: 11px; white-space: nowrap; }
 .day-cell[aria-pressed=true] .day-number { color: var(--text); background: #262626; font-weight: 650; }
 .day-cell[aria-current=date] .day-number { color: var(--ink); background: var(--brand-accent); font-weight: 700; }
 .day-results { max-width: 720px; }

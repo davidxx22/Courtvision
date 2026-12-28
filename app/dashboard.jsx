@@ -121,7 +121,7 @@ function Tracker({entries,date}) {
   {[['Team winners',team],['Player forecasts',player]].map(([label,x])=><div className="result-block" key={label}><div className="result-name"><span>{label}</span><strong>{roundRecord(x)}</strong></div><small>{x.total?x.correct+' correct · '+x.incorrect+' incorrect': 'No verified results'}{x.pending?' · '+x.pending+' pending':''}</small></div>)}
  </section>;
 }
-function Calendar({date,today,onDay}) {
+function Calendar({date,today,entries,onDay}) {
  const [month,setMonth]=useState(date.slice(0,7));
  useEffect(()=>setMonth(date.slice(0,7)),[date]);
  const first=month+'-01';
@@ -138,10 +138,18 @@ function Calendar({date,today,onDay}) {
   <div className="calendar-grid">{Array.from({length:cells},(_,i)=>{
    const key=shift(first,i-offset);
    const cellMonth=key.slice(0,7);
+   const dayEntries=entries.filter(entry=>entry.date===key);
+   const records=[['Team winners',summary(dayEntries,'team')],['Player forecasts',summary(dayEntries,'player')]]
+    .filter(([,record])=>record.total);
+   const dayLabel=fmt(key,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
    return <button className={cellMonth===month?'day-cell':'day-cell adjacent-month'} key={key}
-    aria-label={fmt(key,{weekday:'long',month:'long',day:'numeric',year:'numeric'})}
+    aria-label={[dayLabel,...records.map(([label,r])=>`${label} ${r.correct} of ${r.total} correct`)].join(', ')}
     aria-current={key===today?'date':undefined} aria-pressed={key===date}
-    onClick={()=>onDay(key)}><span className="day-number">{Number(key.slice(-2))}</span></button>;
+    onClick={()=>onDay(key)}>
+    <span className="day-number">{Number(key.slice(-2))}</span>
+    {records.length>0&&<span className="day-records" aria-hidden="true">{records.map(([label,r])=>
+     <span key={label} title={label+' '+roundRecord(r)} className={r.correct===r.total?'good':r.correct===0?'bad':'mixed'}>{roundRecord(r)}</span>)}</span>}
+   </button>;
   })}</div>
  </section>;
 }
@@ -770,7 +778,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   </aside></div>
  </>}
  {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,view,game.key,tab)} onOpen={open} onClose={()=>view==='results'?choose(date,'results'):chooseSlate(followSlate?slateDate():date)} backLabel={view==='results'?'Back to date results':'Back to scoreboard'} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}
- {view==='calendar'&&<><h1 className="sr-only">Results calendar</h1><div className="calendar-view"><Calendar date={date} today={data.today} onDay={d=>choose(d,'results',null,'prediction',false)}/><Tracker entries={entries} date={date}/></div></>}
+ {view==='calendar'&&<><h1 className="sr-only">Results calendar</h1><div className="calendar-view"><Calendar date={date} today={data.today} entries={entries} onDay={d=>choose(d,'results',null,'prediction',false)}/><Tracker entries={entries} date={date}/></div></>}
  {view==='results'&&!matchupOpen&&<DayResults date={date} entries={entries} onBack={()=>choose(date,'calendar')} onOpen={open}/>}
  {view==='notifications'&&<><div className="page-title"><h1>Notifications</h1></div><Notifications alerts={resultHistory} onResult={openResult}/></>}
  {view==='settings'&&<><h1 className="sr-only">Settings</h1><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice}/></>}
