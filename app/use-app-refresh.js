@@ -20,7 +20,6 @@ export function useAppRefresh(scrollRef) {
   }
   setRefreshNotice('');
   setRefreshing(true);
-  setPull(pullThreshold);
   if(scrollRef.current)scrollRef.current.scrollTop=0;
   if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration().then(registration=>registration?.update()).catch(()=>{});
   reloadTimer.current=setTimeout(()=>window.location.reload(),220);
@@ -85,5 +84,6 @@ export function useAppRefresh(scrollRef) {
   };
  },[refreshApp,scrollRef]);
 
- return {dragging,pull,refreshApp,refreshing,refreshNotice};
+ const pullHeight=refreshing?pullThreshold:pull;
+ return {dragging,pull,pullHeight,refreshApp,refreshing,refreshNotice};
 }

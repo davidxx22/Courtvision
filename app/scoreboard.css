@@ -82,7 +82,10 @@
 .app-shell .desktop-nav .glyph,.app-shell .mobile-nav .glyph,.app-shell .notification .glyph { width:21px; height:21px; stroke-width:2.4; }
 .pull-refresh { display:none; }
 
-@keyframes pull-spin { to { transform:rotate(360deg); } }
+@keyframes pull-spin {
+ from { transform:rotate(var(--pull-rotation,0deg)); }
+ to { transform:rotate(calc(var(--pull-rotation,0deg) + 1turn)); }
+}
 
 @media (hover:hover) {
  .date-strip button:hover,.game-strip button:hover,.score-open:hover { background:var(--raised); }
@@ -117,7 +120,7 @@
  .pull-spinner { opacity:var(--pull-opacity,0); transform:rotate(var(--pull-rotation,0deg)); }
  .pull-spinner path:nth-child(n+4) { opacity:.55; }
  .pull-spinner path:nth-child(n+6) { opacity:.25; }
- .pull-refresh[data-refreshing] .pull-spinner { animation:pull-spin 850ms steps(8) infinite; }
+ .pull-refresh[data-refreshing] .pull-spinner { animation:pull-spin 850ms linear infinite; }
  .app-shell .main { min-height:0; padding-block:0 calc(60px + var(--mobile-nav-bottom)); }
  .app-shell .header-inner { min-height:46px; }
  .app-shell .brand { font-size:16px; }

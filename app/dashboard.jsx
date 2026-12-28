@@ -581,7 +581,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  const unreadResults=prefs.results&&view!=='notifications'&&lastResultAt>notificationReadAt;
  const requestId=useRef(0);
  const contentScroll=useRef(null);
- const {dragging,pull,refreshApp,refreshing,refreshNotice}=useAppRefresh(contentScroll);
+ const {dragging,pull,pullHeight,refreshApp,refreshing,refreshNotice}=useAppRefresh(contentScroll);
  const entries=useMemo(()=>{
   const merged=new Map(data.entries.map(entry=>[entry.key,entry]));
   for(const entry of Object.values(tracked)){
@@ -729,7 +729,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  return <div className={'app-shell'+(matchupOpen?' matchup-open':'')}>
  <div className="app-scroll" ref={contentScroll}>
  <div className="pull-refresh" aria-hidden="true" data-dragging={dragging||undefined} data-refreshing={refreshing||undefined}
-  style={{'--pull-distance':pull+'px','--pull-rotation':pull*2+'deg','--pull-opacity':Math.min(1,pull/42)}}>
+  style={{'--pull-distance':pullHeight+'px','--pull-rotation':pull*2+'deg','--pull-opacity':Math.min(1,pullHeight/42)}}>
   <Loader className="pull-spinner" size={28} strokeWidth={2.5}/>
  </div>
  <div className="sr-only" role="status">{refreshing?'Refreshing Courtvision…':''}</div>
