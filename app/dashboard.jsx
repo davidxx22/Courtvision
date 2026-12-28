@@ -22,7 +22,7 @@ function Glyph({name}){
 const fmt=(key,opts)=>dayLabel(key,opts);
 const longDate=(key)=>fmt(key,{weekday:'long',month:'long',day:'numeric'});
 const periods=['Day','Week','Month'];
-const pageViews=['calendar','notifications','settings'];
+const pageViews=['calendar','results','notifications','settings'];
 const basePrefs={ready:false,results:true,daily:true};
 const snapshotKey='courtvision:board:';
 const notificationReadKey='courtvision:notifications-read';
@@ -121,7 +121,7 @@ function Tracker({entries,date}) {
   {[['Team winners',team],['Player forecasts',player]].map(([label,x])=><div className="result-block" key={label}><div className="result-name"><span>{label}</span><strong>{roundRecord(x)}</strong></div><small>{x.total?x.correct+' correct · '+x.incorrect+' incorrect': 'No verified results'}{x.pending?' · '+x.pending+' pending':''}</small></div>)}
  </section>;
 }
-function Calendar({date,today,entries,onDay,onOpen}) {
+function Calendar({date,today,onDay}) {
  const [month,setMonth]=useState(date.slice(0,7));
  useEffect(()=>setMonth(date.slice(0,7)),[date]);
  const first=month+'-01';
@@ -132,8 +132,7 @@ function Calendar({date,today,entries,onDay,onOpen}) {
  const offset=(monthStart.getUTCDay()+6)%7;
  const cells=Math.ceil((offset+days)/7)*7;
  const monthMove=(step)=>setMonth(new Date(Date.UTC(year,monthIndex+step,1,12)).toISOString().slice(0,7));
- const selections=entries.filter(e=>e.date===date);
- return <div className="calendar-view"><section className="panel calendar-panel">
+ return <section className="panel calendar-panel">
   <div className="calendar-head"><h2 aria-live="polite">{fmt(first,{month:'long',year:'numeric'})}</h2><div className="calendar-controls"><button className="icon-button" aria-label="Previous month" onClick={()=>monthMove(-1)}><Glyph name="left"/></button><button className="icon-button" aria-label="Next month" onClick={()=>monthMove(1)}><Glyph name="right"/></button></div></div>
   <div className="calendar-weekdays">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(word=><div className="weekday" key={word}>{word}</div>)}</div>
   <div className="calendar-grid">{Array.from({length:cells},(_,i)=>{
@@ -142,12 +141,20 @@ function Calendar({date,today,entries,onDay,onOpen}) {
    return <button className={cellMonth===month?'day-cell':'day-cell adjacent-month'} key={key}
     aria-label={fmt(key,{weekday:'long',month:'long',day:'numeric',year:'numeric'})}
     aria-current={key===today?'date':undefined} aria-pressed={key===date}
-    onClick={()=>{setMonth(cellMonth);onDay(key);}}><span className="day-number">{Number(key.slice(-2))}</span></button>;
+    onClick={()=>onDay(key)}><span className="day-number">{Number(key.slice(-2))}</span></button>;
   })}</div>
- </section><div className="calendar-results">
-  <section className="panel selected-results"><h2>{longDate(date)}</h2>{!selections.length&&<p>No recorded forecasts for this date.</p>}{selections.map(e=><button className="result-row" key={e.key} onClick={()=>onOpen(e.key)}><span><strong>{e.game.away.code} @ {e.game.home.code}</strong><small>{e.team?'Team '+indicators[e.team.result]:'Team unavailable'} · {e.player?'Player '+indicators[e.player.result]:'Player unavailable'}</small></span><Glyph name="right"/></button>)}</section>
-  <Tracker entries={entries} date={date}/>
- </div></div>;
+ </section>;
+}
+function DayResults({date,entries,onBack,onOpen}) {
+ const selections=entries.filter(e=>e.date===date);
+ return <section className="panel selected-results day-results" aria-labelledby="day-results-title">
+  <div className="day-results-heading">
+   <button className="icon-button" aria-label="Back to calendar" onClick={onBack}><Glyph name="left"/></button>
+   <h1 id="day-results-title">{longDate(date)}</h1>
+  </div>
+  {!selections.length&&<p>No recorded forecasts for this date.</p>}
+  {selections.map(e=><button className="result-row" key={e.key} onClick={()=>onOpen(e.key)}><span><strong>{e.game.away.code} @ {e.game.home.code}</strong><small>{e.team?'Team '+indicators[e.team.result]:'Team unavailable'} · {e.player?'Player '+indicators[e.player.result]:'Player unavailable'}</small></span><Glyph name="right"/></button>)}
+ </section>;
 }
 
 const historyMetrics = { ...metrics, ptsAst:'Points + assists', rebAst:'Rebounds + assists' };
@@ -489,7 +496,7 @@ function TeamStats({game}) {
 function MatchSide({team}) {
  return <div className="match-side"><Logo team={team}/><span><b>{Number.isFinite(team.score)?team.score:team.record??'—'}</b><small>{team.nickname}</small></span></div>;
 }
-function Detail({game,games,activeTab,onTab,onOpen,onClose,onTrackPlayer,restore}) {
+function Detail({game,games,activeTab,onTab,onOpen,onClose,backLabel,onTrackPlayer,restore}) {
  const {team,player}=game.analysis;
  const selectedTeam=[game.away,game.home].find(side=>side.code===activeTab);
  const tab=selectedTeam?.code??'prediction';
@@ -497,7 +504,7 @@ function Detail({game,games,activeTab,onTab,onOpen,onClose,onTrackPlayer,restore
  const startTime=tipLabel(game.time);
  const startDate=fmt(dateKey(game.time),{month:'short',day:'numeric',year:'numeric'});
  return <section className="detail-view">
- <div className="match-navigation"><button className="back-button" onClick={onClose} aria-label="Back to scoreboard"><Glyph name="left"/></button>
+ <div className="match-navigation"><button className="back-button" onClick={onClose} aria-label={backLabel}><Glyph name="left"/></button>
  <GameStrip games={games} active={game.key} onOpen={onOpen}/></div>
  <div className="detail-head"><MatchSide team={game.away}/><div className="match-start">
   <h2>{game.status==='scheduled'&&status(game)==='Scheduled'?startTime:status(game)}</h2>
@@ -727,13 +734,14 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  const recent=entries.filter(e=>[e.team,e.player].some(x=>['correct','incorrect'].includes(x?.result)))
    .sort((a,b)=>Date.parse(b.game.time)-Date.parse(a.game.time)).slice(0,4);
  const nav=[['schedule','Scores'],['calendar','Calendar'],['settings','Settings']];
+ const activeSection=view==='results'?'calendar':view;
  const navigate=(target)=>target==='schedule'?chooseSlate():choose(date,target);
- const open=(key)=>choose(date,'schedule',key);
+ const open=(key)=>choose(date,view==='results'?'results':'schedule',key);
  const openResult=(url)=>{
   const params=new URLSearchParams(url.slice(2));
   choose(params.get('date'),'schedule',params.get('game'),'prediction',false);
  };
- const matchupOpen=view==='schedule'&&Boolean(game);
+ const matchupOpen=(view==='schedule'||view==='results')&&Boolean(game);
  return <div className={'app-shell'+(matchupOpen?' matchup-open':'')}>
  <div className="app-scroll" ref={contentScroll}>
  <div className="pull-refresh" aria-hidden="true" data-dragging={dragging||undefined} data-refreshing={refreshing||undefined}
@@ -742,7 +750,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  </div>
  <div className="sr-only" role="status">{refreshing?'Refreshing Courtvision…':''}</div>
  <header className="header"><div className="header-inner"><button className="brand" aria-label="Courtvision scores" onClick={()=>chooseSlate()}><img src="/icon-192.png" alt=""/><span>Courtvision</span></button>
-  <nav className="desktop-nav" aria-label="Main navigation">{nav.map(([key,label])=><button key={key} title={label} aria-label={label} aria-current={view===key?'page':undefined} onClick={()=>navigate(key)}><Glyph name={key}/></button>)}</nav>
+  <nav className="desktop-nav" aria-label="Main navigation">{nav.map(([key,label])=><button key={key} title={label} aria-label={label} aria-current={activeSection===key?'page':undefined} onClick={()=>navigate(key)}><Glyph name={key}/></button>)}</nav>
   <div className="header-actions">{offline&&<span className="offline-label">Offline</span>}<button className="icon-button notification" aria-label={unreadResults?'Notifications, unread results':'Notifications'} aria-current={view==='notifications'?'page':undefined} onClick={()=>navigate('notifications')}><Glyph name="notifications"/>{unreadResults&&<span className="notification-dot" aria-hidden="true"/>}</button></div>
  </div></header>
  <main className="main">
@@ -761,13 +769,14 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   {recent.length>0&&<section className="panel selected-results"><h3 className="card-title">Recent results</h3>{recent.map(e=><button className="result-row" key={e.key} onClick={()=>choose(e.date,'schedule',e.key,'prediction',e.date===slateDate())}><span><strong>{e.game.away.code} @ {e.game.home.code}</strong><small>{e.team?'Team '+indicators[e.team.result]:'Team unavailable'} · {e.player?'Player '+indicators[e.player.result]:'Player unavailable'}</small></span><Glyph name="right"/></button>)}</section>}
   </aside></div>
  </>}
- {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,'schedule',game.key,tab)} onOpen={open} onClose={()=>chooseSlate(followSlate?slateDate():date)} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}
- {view==='calendar'&&<><h1 className="sr-only">Results calendar</h1><Calendar date={date} today={data.today} entries={entries} onDay={(d)=>choose(d,'calendar',null,'prediction',false)} onOpen={open}/></>}
+ {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,view,game.key,tab)} onOpen={open} onClose={()=>view==='results'?choose(date,'results'):chooseSlate(followSlate?slateDate():date)} backLabel={view==='results'?'Back to date results':'Back to scoreboard'} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}
+ {view==='calendar'&&<><h1 className="sr-only">Results calendar</h1><div className="calendar-view"><Calendar date={date} today={data.today} onDay={d=>choose(d,'results',null,'prediction',false)}/><Tracker entries={entries} date={date}/></div></>}
+ {view==='results'&&!matchupOpen&&<DayResults date={date} entries={entries} onBack={()=>choose(date,'calendar')} onOpen={open}/>}
  {view==='notifications'&&<><div className="page-title"><h1>Notifications</h1></div><Notifications alerts={resultHistory} onResult={openResult}/></>}
  {view==='settings'&&<><h1 className="sr-only">Settings</h1><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice}/></>}
  {installHelp&&<div className="panel install-help"><h3>Install from your browser</h3><p>On iPhone or iPad, open this site in Safari and use Share → Add to Home Screen. In supported desktop and Android browsers, look for Install in the address bar or browser menu.</p><button onClick={()=>setInstallHelp(false)}>Close</button></div>}
  </main>
  </div>
- <nav className="mobile-nav" aria-label="Mobile navigation">{nav.map(([key,label])=><button key={key} aria-label={label} title={label} aria-current={view===key?'page':undefined} onClick={()=>navigate(key)}><Glyph name={key}/></button>)}</nav>
+ <nav className="mobile-nav" aria-label="Mobile navigation">{nav.map(([key,label])=><button key={key} aria-label={label} title={label} aria-current={activeSection===key?'page':undefined} onClick={()=>navigate(key)}><Glyph name={key}/></button>)}</nav>
  </div>;
 }

@@ -90,19 +90,22 @@ img { display: block; max-width: 100%; }
 .page-title { margin: 0 0 20px; }
 .page-title p { color: var(--muted); margin-top: 4px; }
 .calendar-view, .settings-view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(264px, 320px); gap: 16px; align-items: start; }
-.calendar-results { display: grid; gap: 16px; min-width: 0; }
+.calendar-panel { --calendar-week-gap: clamp(22px, 8vw, 34px); padding-bottom: var(--calendar-week-gap); }
 .calendar-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; }
 .calendar-controls { display: flex; gap: 4px; }
 .calendar-controls .icon-button { background: transparent; }
 .calendar-weekdays, .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 4px; }
 .calendar-weekdays { margin-bottom: 4px; }
-.calendar-grid { row-gap: clamp(22px, 8vw, 34px); }
+.calendar-grid { row-gap: var(--calendar-week-gap); }
 .weekday { color: var(--muted); text-align: center; font-size: 12px; }
 .day-cell { display: grid; place-items: center; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 6px; background: transparent; font-size: 16px; font-variant-numeric: tabular-nums; }
 .day-cell.adjacent-month { color: #767676; }
 .day-number { display: grid; place-items: center; width: min(100%, 36px); aspect-ratio: 1; border-radius: 50%; }
 .day-cell[aria-pressed=true] .day-number { color: var(--text); background: #262626; font-weight: 650; }
 .day-cell[aria-current=date] .day-number { color: var(--ink); background: var(--brand-accent); font-weight: 700; }
+.day-results { max-width: 720px; }
+.day-results-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.day-results-heading h1 { font-size: 20px; }
 
 .detail-view { max-width: 1120px; margin-inline: auto; }
 .detail-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 16px; }
@@ -241,5 +244,6 @@ select, input[type=number] { min-height: 36px; border: 1px solid var(--line); bo
 @media (max-width: 480px) {
   .header-inner, .main { padding-inline: 12px; }
   .sidebar, .match-grid { grid-template-columns: minmax(0, 1fr); }
-  .history-chart, .calendar-panel { padding: 8px; }
+  .history-chart { padding: 8px; }
+  .calendar-panel { padding: 8px 8px var(--calendar-week-gap); }
 }
