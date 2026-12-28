@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, House, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
+import { ArrowUpRight, BadgeCheck, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, House, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
 import { average, dateKey, dayLabel, nextSlateChange, shift, slateDate, tipLabel, summary, round, signed } from '../lib/shared.mjs';
 import { analyze, hitsStatLine, metrics, rankPlayerMarkets } from '../lib/analysis.mjs';
 import { teamAssets } from '../lib/team-assets.mjs';
@@ -13,7 +13,7 @@ import { useTrackedForecasts } from './use-tracked-forecasts.js';
 import './scoreboard.css';
 import './player-stats.css';
 
-const icons={schedule:House,calendar:CalendarDays,notifications:Bell,settings:SettingsIcon,left:ChevronLeft,right:ChevronRight,down:ChevronDown,external:ArrowUpRight,refresh:RefreshCw,verified:CircleCheck};
+const icons={schedule:House,calendar:CalendarDays,notifications:Bell,settings:SettingsIcon,left:ChevronLeft,right:ChevronRight,down:ChevronDown,external:ArrowUpRight,refresh:RefreshCw};
 function Glyph({name}){
  const Icon=icons[name];
  return <Icon className="glyph" aria-hidden="true" size={16} strokeWidth={1.5}/>;
@@ -738,7 +738,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
    {visibleGames.length>0&&<div className="match-grid scoreboard-grid" style={{'--mobile-game-rows':Math.min(4,Math.ceil(visibleGames.length/2))}}>{visibleGames.map(g=><MatchCard key={g.key} game={g} onOpen={()=>open(g.key)}/>)}</div>}
    {games.length>0&&!visibleGames.length&&<div className="panel empty" role="status">No {gameFilter==='final'?'final':gameFilter} games on this date.</div>}
    {!games.length&&!error&&<div className="panel empty">{data.date!==date?'Loading matchups…':data.verified?'No NBA games scheduled.':'The schedule is unavailable for this date.'}</div>}
-   <div className="slate-tools"><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">NBA & ESPN data <Glyph name="verified"/></a>{!data.previewMode&&<button className="text-button" disabled={busy||offline} onClick={()=>refresh(date,true)}><Glyph name="refresh"/>{busy?'Updating…':'Refresh'}</button>}</div>
+   <div className="slate-tools"><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">Official NBA &amp; ESPN Data <BadgeCheck className="glyph source-verified" fill="currentColor" strokeWidth={2}/></a>{!data.previewMode&&<button className="text-button" disabled={busy||offline} onClick={()=>refresh(date,true)}><Glyph name="refresh"/>{busy?'Updating…':'Refresh'}</button>}</div>
    {games.length>0&&<div className="score-filters" role="group" aria-label="Filter games by status">{gameFilters.map(([value,label])=><button key={value} aria-pressed={gameFilter===value} onClick={()=>setGameFilter(value)}>{label}<span>{value==='all'?games.length:gamesByStatus[value]?.length??0}</span></button>)}</div>}
   </section><aside className="sidebar"><Tracker entries={entries} date={date} onCalendar={()=>choose(date,'calendar')}/>
   <section className="panel source-panel"><h3>Data & forecasts</h3><div><span>Team forecasts</span><b>{hasTeam}/{games.length}</b></div><div><span>Player projections</span><b>{hasPlayer}/{games.length}</b></div><div><span>Last update</span><b>{data.updatedAt?fmt(dateKey(data.updatedAt),{month:'short',day:'numeric'})+' · '+tipLabel(data.updatedAt):'Unavailable'}</b></div><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">NBA official schedule <Glyph name="external"/></a></section>
