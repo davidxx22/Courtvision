@@ -71,14 +71,35 @@
 .match-tabs button { height:42px; padding:4px; min-height:0; font-size:16px; font-weight:750; }
 .match-tabs button[aria-pressed=true] { color:var(--green); border-bottom-color:#199164; }
 .matchup-team-form { margin-top:12px; }
-.notification-list { max-width:720px; }
-.notification-list ul { list-style:none; margin:0; padding:0 14px; }
-.notification-list li+li { border-top:1px solid var(--line); }
-.notification-list .result-row { padding:12px 4px; }
-.notification-list .result-row small { margin-top:2px; }
+.notification-inbox { max-width:640px; }
+.notification-inbox h1 { margin-bottom:20px; }
+.inbox-filters.segmented { border-color:#2b2b2b; border-radius:12px; background:var(--raised); }
+.inbox-filters.segmented button { min-height:36px; border:1px solid transparent; border-radius:8px; font-size:14px; }
+.inbox-filters.segmented button[aria-pressed=true] { background:#2b2b2b; border-color:#383838; }
+.inbox-group,.inbox-empty { margin-top:24px; }
+.inbox-group-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:44px; margin-bottom:8px; }
+.inbox-group-heading h2 { display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0; font-size:18px; }
+.inbox-count { display:grid; min-width:28px; height:24px; place-items:center; padding-inline:4px; border-radius:8px; background:var(--raised); color:var(--secondary); font-size:12px; font-variant-numeric:tabular-nums; }
+.inbox-mark-read { flex:none; min-height:44px; padding-inline:4px; color:var(--text); }
+.inbox-cards { display:grid; gap:8px; list-style:none; margin:0; padding:0; }
+.inbox-card { position:relative; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; width:100%; padding:12px; border:1px solid #2b2b2b; border-radius:16px; background:var(--panel); color:var(--text); text-align:left; }
+.inbox-card-icon { display:grid; place-items:center; width:40px; height:40px; border-radius:12px; background:#232323; color:var(--secondary); }
+.inbox-card-icon .glyph { width:20px; height:20px; }
+.inbox-card-content { display:grid; gap:2px; overflow-wrap:anywhere; }
+.inbox-card-content strong { font-size:16px; line-height:1.25; }
+.inbox-card-meta,.inbox-actual { color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+.inbox-card-meta time { display:inline-block; }
+.inbox-prediction { color:var(--text); font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
+.inbox-card-trailing { display:flex; align-items:center; gap:4px; color:var(--muted); }
+.inbox-verdict { padding:2px 8px; border-radius:999px; background:#272727; color:var(--secondary); font-size:11px; font-weight:600; white-space:nowrap; }
+.inbox-verdict[data-verdict=correct] { background:#192b21; color:#a7dfbe; }
+.inbox-verdict[data-verdict=incorrect] { background:#332223; color:var(--bad); }
+.inbox-unread-dot,.notification-dot { width:8px; height:8px; border-radius:50%; background:var(--brand-accent); }
+.inbox-unread-dot { position:absolute; top:8px; right:8px; }
+.inbox-empty .inbox-mark-read { margin-top:8px; }
 .app-shell .notification { position:relative; width:44px; height:44px; border:1px solid transparent; background:transparent; }
 .app-shell .notification[aria-current=page] { color:var(--green); background:var(--raised); border-color:var(--line); }
-.notification-dot { position:absolute; top:9px; right:9px; width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 0 2px var(--panel-deep); }
+.notification-dot { position:absolute; top:8px; right:8px; box-shadow:0 0 0 2px var(--panel-deep); }
 .app-shell .desktop-nav .glyph,.app-shell .mobile-nav .glyph,.app-shell .notification .glyph { width:21px; height:21px; stroke-width:2.4; }
 .pull-refresh { display:none; }
 
@@ -89,7 +110,13 @@
 
 @media (hover:hover) {
  .date-strip button:hover,.game-strip button:hover,.score-open:hover { background:var(--raised); }
+ .inbox-card:hover,.inbox-filters button[aria-pressed=false]:hover { background:var(--raised); border-color:#383838; }
+ .inbox-mark-read:hover { text-decoration:underline; }
  .back-button:hover { color:var(--text); }
+}
+@media (max-width:359px) {
+ .inbox-card-icon { width:32px; height:32px; border-radius:8px; }
+ .inbox-card-trailing .glyph { display:none; }
 }
 @media (min-width:761px) {
  .app-shell .header { position:fixed; inset:0 auto 0 0; z-index:5; width:64px; border-bottom:0; border-right:1px solid var(--line); }

@@ -36,6 +36,10 @@ test('device forecasts survive refreshes and settle once against the originally 
   assert.equal(settled[game.key].player.stat.line,6.5);
   assert.match(resultAlert(settled[game.key],'player').body,/Over 6\.5 assists · Finished with 7 assists/);
   assert.equal(resultAlert(settled[game.key],'team').settledAt,now+10000);
+  const legacy={...settled[game.key],player:{...player,stat:undefined,estimates:{pts:{low:18,high:24}},actual:21,result:'correct',settledAt:now+20000}};
+  const legacyAlert=resultAlert(legacy,'player');
+  assert.equal(legacyAlert.line,'Projected 18–24 points');
+  assert.equal(legacyAlert.actual,'Finished with 21 points');
   assert.equal(applyFinals(settled,[response],now+30000),settled);
 });
 

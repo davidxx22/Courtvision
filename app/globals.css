@@ -87,8 +87,6 @@ img { display: block; max-width: 100%; }
 .result-row:last-child { border-bottom: 0; }
 .result-row small { display: block; color: var(--muted); }
 
-.page-title { margin: 0 0 20px; }
-.page-title p { color: var(--muted); margin-top: 4px; }
 .calendar-view, .settings-view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(264px, 320px); gap: 16px; align-items: start; }
 .calendar-panel { --calendar-week-gap: clamp(6px, calc(8vw - 22px), 12px); padding-bottom: var(--calendar-week-gap); }
 .calendar-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; }

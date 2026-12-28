@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, BadgeCheck, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, House, Loader, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
+import { ArrowUpRight, BadgeCheck, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Flag, House, Loader, RefreshCw, Settings as SettingsIcon, UserRound } from 'lucide-react';
 import { average, dateKey, dayLabel, nextSlateChange, shift, slateDate, tipLabel, summary, round, signed } from '../lib/shared.mjs';
 import { analyze, hitsStatLine, metrics, rankPlayerMarkets } from '../lib/analysis.mjs';
 import { teamAssets } from '../lib/team-assets.mjs';
@@ -14,7 +14,7 @@ import { useTrackedForecasts } from './use-tracked-forecasts.js';
 import './scoreboard.css';
 import './player-stats.css';
 
-const icons={schedule:House,calendar:CalendarDays,notifications:Bell,settings:SettingsIcon,left:ChevronLeft,right:ChevronRight,down:ChevronDown,external:ArrowUpRight,refresh:RefreshCw};
+const icons={schedule:House,calendar:CalendarDays,notifications:Bell,settings:SettingsIcon,left:ChevronLeft,right:ChevronRight,down:ChevronDown,external:ArrowUpRight,refresh:RefreshCw,team:Flag,player:UserRound};
 function Glyph({name}){
  const Icon=icons[name];
  return <Icon className="glyph" aria-hidden="true" size={16} strokeWidth={1.5}/>;
@@ -26,6 +26,7 @@ const pageViews=['calendar','results','notifications','settings'];
 const basePrefs={ready:false,results:true,daily:true};
 const snapshotKey='courtvision:board:';
 const notificationReadKey='courtvision:notifications-read';
+const emptyNotificationRead={before:0,ids:[]};
 const roundRecord=(stats)=>stats.total?stats.correct+'/'+stats.total:'—';
 const indicators={correct:'Correct',incorrect:'Incorrect',pending:'Pending',void:'Excluded'};
 function status(game){
@@ -594,14 +595,61 @@ function Detail({game,games,activeTab,onTab,onOpen,onClose,backLabel,onTrackPlay
  <div className="sources"><a href={game.url} target="_blank" rel="noreferrer">{game.source} <Glyph name="external"/></a><a href={nbaInjuryUrl} target="_blank" rel="noreferrer">Official injury reports <Glyph name="external"/></a>{game.lockedAt&&<span>Forecast recorded {tipLabel(game.lockedAt)} PHT on {fmt(dateKey(game.lockedAt),{month:'short',day:'numeric'})}</span>}</div>
  </section>;
 }
-function Notifications({alerts,onResult}) {
- return <section className="panel notification-list" aria-label="Forecast results">
-  {alerts.length===0?<p className="empty">No result notifications yet.</p>:
-   <ul>{alerts.map(alert=><li key={alert.id}>
-    <button className="result-row" onClick={()=>onResult(alert.url)}>
-     <span><strong>{alert.title}</strong><small>{alert.body}</small></span><Glyph name="right"/>
+function readNotificationState(fallback=emptyNotificationRead) {
+ try {
+  const stored=JSON.parse(localStorage.getItem(notificationReadKey));
+  if(Number.isFinite(stored))return {before:stored,ids:[]};
+  if(Number.isFinite(stored?.before)&&Array.isArray(stored.ids))return stored;
+ }catch{}
+ return fallback;
+}
+
+const notificationFilters=['All','Unread','Read'];
+const notificationEmpty={All:'No result notifications yet.',Unread:'You’re all caught up.',Read:'No read notifications yet.'};
+
+function Notifications({alerts,unread,onResult,onMarkAll}) {
+ const [filter,setFilter]=useState('All');
+ const today=dateKey();
+ const yesterday=shift(today,-1);
+ const groups=new Map();
+ for(const alert of alerts){
+  const isUnread=unread.has(alert.id);
+  if((filter==='Unread'&&!isUnread)||(filter==='Read'&&isUnread))continue;
+  const date=dateKey(alert.settledAt);
+  if(!groups.has(date))groups.set(date,[]);
+  groups.get(date).push(alert);
+ }
+ const markAll=unread.size>0&&<button className="text-button inbox-mark-read" onClick={onMarkAll}>Mark all as read</button>;
+ return <section className="notification-inbox" aria-labelledby="notifications-heading">
+  <h1 id="notifications-heading">Notifications</h1>
+  <div className="segmented inbox-filters" role="group" aria-label="Filter notifications">
+   {notificationFilters.map(label=><button key={label} aria-pressed={filter===label} onClick={()=>setFilter(label)}>{label}</button>)}
+  </div>
+  {[...groups].map(([date,items],index)=><section className="inbox-group" key={date} aria-labelledby={'inbox-'+date}>
+   <div className="inbox-group-heading">
+    <h2 id={'inbox-'+date}>{date===today?'Today':date===yesterday?'Yesterday':longDate(date)} <span className="inbox-count" aria-label={items.length===1?'1 notification':`${items.length} notifications`}>{items.length}</span></h2>
+    {index===0&&markAll}
+   </div>
+   <ul className="inbox-cards">{items.map(alert=><li key={alert.id}>
+    <button className="inbox-card" onClick={()=>onResult(alert)}>
+     <span className="inbox-card-icon"><Glyph name={alert.field}/></span>
+     <span className="inbox-card-content">
+      <strong>{alert.name}</strong>
+      <span className="inbox-card-meta">{alert.label} · <time dateTime={new Date(alert.settledAt).toISOString()}>{tipLabel(alert.settledAt)} PHT</time></span>
+      {alert.line&&<span className="inbox-prediction">{alert.line}</span>}
+      <span className={alert.line?'inbox-actual':'inbox-prediction'}>{alert.actual}</span>
+     </span>
+     <span className="inbox-card-trailing">
+      <span className="inbox-verdict" data-verdict={alert.verdict}>{indicators[alert.verdict]}</span>
+      <Glyph name="right"/>
+     </span>
+     {unread.has(alert.id)&&<><span className="inbox-unread-dot" aria-hidden="true"/><span className="sr-only">Unread</span></>}
     </button>
-   </li>)}</ul>}
+   </li>)}</ul>
+  </section>)}
+  {groups.size===0&&<div className="inbox-empty">
+   <p className="panel empty" role="status">{notificationEmpty[filter]}</p>{markAll}
+  </div>}
  </section>;
 }
 function Settings({data,prefs,setPrefs,install,installable,message,setMessage}) {
@@ -666,9 +714,10 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  const [offline,setOffline]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [prefs,setPrefs]=useState(basePrefs),[prompt,setPrompt]=useState(null),[notice,setNotice]=useState(''),[installHelp,setInstallHelp]=useState(false);
  const {tracked,trackPlayer,resultHistory}=useTrackedForecasts(data,prefs);
- const [notificationReadAt,setNotificationReadAt]=useState(0);
- const lastResultAt=resultHistory[0]?.settledAt??0;
- const unreadResults=prefs.results&&view!=='notifications'&&lastResultAt>notificationReadAt;
+ const [notificationRead,setNotificationRead]=useState(emptyNotificationRead);
+ const readIds=new Set(notificationRead.ids);
+ const unread=new Set(resultHistory.filter(alert=>alert.settledAt>notificationRead.before&&!readIds.has(alert.id)).map(alert=>alert.id));
+ const unreadResults=unread.size>0;
  const requestId=useRef(0);
  const contentScroll=useRef(null);
  const {dragging,pull,pullHeight,refreshing,refreshNotice}=useAppRefresh(contentScroll);
@@ -766,17 +815,12 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
    return ()=>{window.removeEventListener('online',online);window.removeEventListener('offline',disconnected);window.removeEventListener('beforeinstallprompt',capture);};
  },[initial]);
  useEffect(()=>{
-   const read=()=>{try{setNotificationReadAt(Number(localStorage.getItem(notificationReadKey))||0);}catch{}};
+   const read=()=>setNotificationRead(readNotificationState());
    const onStorage=(event)=>{if(event.key===notificationReadKey||event.key===null)read();};
    read();
    window.addEventListener('storage',onStorage);
    return ()=>window.removeEventListener('storage',onStorage);
  },[]);
- useEffect(()=>{
-   if(view!=='notifications'||lastResultAt<=notificationReadAt)return;
-   setNotificationReadAt(lastResultAt);
-   try{localStorage.setItem(notificationReadKey,String(lastResultAt));}catch{}
- },[view,lastResultAt,notificationReadAt]);
  useEffect(()=>{
    if(contentScroll.current)contentScroll.current.scrollTop=0;
  },[view,gameKey]);
@@ -812,10 +856,21 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  const activeSection=view==='results'?'calendar':view;
  const navigate=(target)=>target==='schedule'?chooseSlate():choose(date,target);
  const open=(key)=>choose(date,view==='results'?'results':'schedule',key);
- const openResult=(url)=>{
-  const params=new URLSearchParams(url.slice(2));
+ function openResult(alert){
+  if(unread.has(alert.id))markNotificationsRead([alert.id]);
+  const params=new URLSearchParams(alert.url.slice(2));
   choose(params.get('date'),'schedule',params.get('game'),'prediction',false);
- };
+ }
+ function markNotificationsRead(ids){
+  const commit=()=>{
+   const previous=readNotificationState(notificationRead);
+   const next={...previous,ids:[...new Set([...previous.ids,...ids])]};
+   try{localStorage.setItem(notificationReadKey,JSON.stringify(next));}catch{}
+   setNotificationRead(next);
+  };
+  if(navigator.locks)navigator.locks.request(notificationReadKey,commit).catch(commit);
+  else commit();
+ }
  const matchupOpen=(view==='schedule'||view==='results')&&Boolean(game);
  return <div className={'app-shell'+(matchupOpen?' matchup-open':'')}>
  <div className="app-scroll" ref={contentScroll}>
@@ -847,7 +902,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,view,game.key,tab)} onOpen={open} onClose={()=>view==='results'?choose(date,'results'):chooseSlate(followSlate?slateDate():date)} backLabel={view==='results'?'Back to date results':'Back to scoreboard'} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}
  {view==='calendar'&&<><h1 className="sr-only">Results calendar</h1><div className="calendar-view"><Calendar date={date} today={data.today} entries={entries} onDay={d=>choose(d,'results',null,'prediction',false)}/><Tracker entries={entries} date={date}/></div></>}
  {view==='results'&&<DayResults key={date} date={date} entries={entries} games={games} tracked={tracked} hidden={matchupOpen} onBack={()=>choose(date,'calendar')} onOpen={open}/>}
- {view==='notifications'&&<><div className="page-title"><h1>Notifications</h1></div><Notifications alerts={resultHistory} onResult={openResult}/></>}
+ {view==='notifications'&&<Notifications alerts={resultHistory} unread={unread} onMarkAll={()=>markNotificationsRead(unread)} onResult={openResult}/>}
  {view==='settings'&&<><h1 className="sr-only">Settings</h1><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice}/></>}
  {installHelp&&<div className="panel install-help"><h3>Install from your browser</h3><p>On iPhone or iPad, open this site in Safari and use Share → Add to Home Screen. In supported desktop and Android browsers, look for Install in the address bar or browser menu.</p><button onClick={()=>setInstallHelp(false)}>Close</button></div>}
  </main>
