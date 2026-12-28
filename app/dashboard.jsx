@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, BadgeCheck, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Flag, House, Loader, RefreshCw, Settings as SettingsIcon, UserRound, X } from 'lucide-react';
 import { average, dateKey, dayLabel, nextSlateChange, shift, slateDate, tipLabel, summary, round, signed } from '../lib/shared.mjs';
 import { analyze, hitsStatLine, metrics, rankPlayerMarkets } from '../lib/analysis.mjs';
-import { teamAssets } from '../lib/team-assets.mjs';
+import { teamLogoPath } from '../lib/team-assets.mjs';
 import { playerAvailability } from '../lib/player-availability.mjs';
 import { nbaInjuryUrl } from '../lib/official-availability.mjs';
 import { oneXBetNbaUrl, parseEnteredMarkets, validPlayerLine } from '../lib/player-markets.mjs';
@@ -34,7 +34,9 @@ function status(game){
  return {scheduled:'Scheduled',live:'Live',final:'Final',postponed:'Postponed',canceled:'Canceled'}[game.status]??game.status;
 }
 function Logo({team,small=false}) {
- return <span className={'team-logo'+(small?' small':'')}>{teamAssets.includes(team.code)?<img src={'/teams/'+team.code+'.png'} alt="" />:<b>{team.code}</b>}</span>;
+ const src=teamLogoPath(team.code);
+ const [failed,setFailed]=useState(null);
+ return <span className={'team-logo'+(small?' small':'')}>{src&&src!==failed?<img src={src} alt="" onError={()=>setFailed(src)}/>:<b>{team.code}</b>}</span>;
 }
 function TeamRow({team}) {
  return <div className="team-row"><Logo team={team}/><div><strong>{team.nickname}</strong><small>{team.code}{team.record?' · '+team.record:''}</small></div>{team.score!==null&&Number.isFinite(team.score)&&<span className="team-score">{team.score}</span>}</div>;
@@ -84,7 +86,7 @@ function GameStrip({games,active,onOpen}) {
     <span className={scored?'strip-score':'strip-matchup'}>
      <Logo team={g.away} small/>
      {scored?<span><span className={winner===g.away.code?'strip-winner':undefined}>{g.away.score}</span>–<span className={winner===g.home.code?'strip-winner':undefined}>{g.home.score}</span></span>:
-      <span>{g.away.code} <span className="strip-at">@</span> {g.home.code}</span>}
+      <span className="strip-codes"><span>{g.away.code}</span><span className="strip-at">@</span><span>{g.home.code}</span></span>}
      <Logo team={g.home} small/>
     </span>
    </button>;
@@ -676,6 +678,7 @@ function NotificationCard({alert,unread,onClear}) {
 
 function Notifications({alerts,unread,onMarkAll,onClear,onClearAll,onClose}) {
  const confirmation=useRef(null);
+ const confirmationTitle=useRef(null);
  const today=dateKey();
  const yesterday=shift(today,-1);
  const groups=new Map();
@@ -688,6 +691,7 @@ function Notifications({alerts,unread,onMarkAll,onClear,onClearAll,onClose}) {
   const dialog=confirmation.current;
   dialog.returnValue='';
   dialog.showModal();
+  confirmationTitle.current.focus();
  }
  return <section className="notification-inbox" aria-labelledby="notifications-heading">
   <header className="inbox-toolbar">
@@ -715,7 +719,7 @@ function Notifications({alerts,unread,onMarkAll,onClear,onClearAll,onClose}) {
   <dialog ref={confirmation} className="inbox-confirm" aria-labelledby="inbox-confirm-title" aria-describedby="inbox-confirm-description"
    onClose={event=>{if(event.currentTarget.returnValue==='clear')onClearAll();}}>
    <form method="dialog">
-    <h2 id="inbox-confirm-title">Clear notifications?</h2>
+    <h2 id="inbox-confirm-title" ref={confirmationTitle} tabIndex={-1}>Clear notifications?</h2>
     <p id="inbox-confirm-description">This clears every alert in your inbox. Your forecasts and calendar results stay saved.</p>
     <div className="inbox-confirm-actions">
      <button type="submit" value="cancel">Cancel</button>

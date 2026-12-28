@@ -45,15 +45,17 @@
 .match-navigation .back-button { display:grid; place-items:center; width:36px; height:36px; border:1px solid #2b2b2b; border-radius:50%; background:#141414; padding:0; color:var(--text); }
 .match-navigation .back-button .glyph { width:24px; height:24px; stroke-width:2.5; }
 .game-strip { gap:8px; }
-.game-strip button { width:clamp(100px,calc((100% - 16px) / 3),120px); min-height:44px; padding:2px 0 4px; color:var(--secondary); font-size:13px; font-weight:500; }
+.game-strip button { width:clamp(94px,calc((100% - 16px) / 3),120px); min-height:44px; padding:2px 0 4px; color:var(--secondary); font-weight:500; }
 .game-strip button[aria-current=true] { color:var(--text); border-color:#199164; }
 .game-strip button:focus-visible { outline-offset:-2px; }
-.strip-matchup,.strip-score { display:flex; align-items:center; justify-content:center; gap:4px; margin-top:2px; }
+.strip-matchup,.strip-score { display:grid; grid-template-columns:15px max-content 15px; align-items:center; justify-content:center; gap:4px; margin-top:2px; line-height:1.15; }
 .game-strip button > small { display:block; color:var(--text); font-weight:700; font-size:11px; line-height:1.25; font-variant-numeric:tabular-nums; }
 .game-strip button > .strip-live { color:var(--green); }
 .game-strip .team-logo.small { width:15px; height:15px; }
 .game-strip .team-logo.small img { width:14px; height:14px; }
-.strip-score { font-size:14px; font-variant-numeric:tabular-nums; line-height:1.15; }
+.game-strip .team-logo.small b { font-size:7px; }
+.strip-score { font-size:14px; font-variant-numeric:tabular-nums; }
+.strip-codes { display:flex; align-items:center; gap:2px; font-size:11px; }
 .strip-winner { color:var(--text); font-weight:750; }
 .strip-at { color:var(--muted); }
 .detail-view .detail-head { padding:12px 0 16px; gap:8px; }
@@ -94,6 +96,7 @@ html:has(.notifications-open) { overscroll-behavior-x:none; }
 .inbox-clear-all .glyph { width:14px; height:14px; }
 .inbox-confirm { width:min(340px,calc(100% - 32px)); padding:20px; border:1px solid #303030; border-radius:20px; background:var(--panel); color:var(--text); }
 .inbox-confirm::backdrop { background:rgb(0 0 0 / .65); }
+.inbox-confirm h2:focus { outline:none; }
 .inbox-confirm p { margin-top:8px; color:var(--secondary); }
 .inbox-confirm-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:20px; }
 .inbox-confirm-actions button { min-height:44px; padding:4px 8px; border:0; border-radius:999px; background:var(--raised); font-weight:600; }
@@ -212,7 +215,13 @@ html:has(.notifications-open) { overscroll-behavior-x:none; }
  .pull-refresh { transition:none; }
  .pull-refresh[data-refreshing] .pull-spinner { animation:none; }
 }
+@media (max-width:389px) {
+ .strip-matchup,.strip-score { column-gap:3px; }
+ .strip-codes { font-size:10px; }
+}
 @media (max-width:360px) {
+ .game-strip { gap:4px; }
+ .game-strip button { width:clamp(92px,calc((100% - 8px) / 3),120px); }
  .match-side { gap:2px; }
  .match-side .team-logo { width:24px; height:24px; }
  .match-side b { font-size:17px; }
