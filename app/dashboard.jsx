@@ -121,21 +121,28 @@ function Tracker({entries,date}) {
   {[['Team winners',team],['Player forecasts',player]].map(([label,x])=><div className="result-block" key={label}><div className="result-name"><span>{label}</span><strong>{roundRecord(x)}</strong></div><small>{x.total?x.correct+' correct · '+x.incorrect+' incorrect': 'No verified results'}{x.pending?' · '+x.pending+' pending':''}</small></div>)}
  </section>;
 }
-function Calendar({date,entries,onDay,onOpen}) {
+function Calendar({date,today,entries,onDay,onOpen}) {
  const [month,setMonth]=useState(date.slice(0,7));
  useEffect(()=>setMonth(date.slice(0,7)),[date]);
- const first=month+'-01', start=new Date(first+'T12:00Z').getUTCDay();
- const days=Number(shift(new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5)),1,12)).toISOString().slice(0,10),-1).slice(-2));
- const offset=(start+6)%7;
- const monthMove=(value)=>setMonth(new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5))-1+value,1,12)).toISOString().slice(0,7));
+ const first=month+'-01';
+ const monthStart=new Date(first+'T12:00:00Z');
+ const year=monthStart.getUTCFullYear();
+ const monthIndex=monthStart.getUTCMonth();
+ const days=new Date(Date.UTC(year,monthIndex+1,0)).getUTCDate();
+ const offset=(monthStart.getUTCDay()+6)%7;
+ const cells=Math.ceil((offset+days)/7)*7;
+ const monthMove=(step)=>setMonth(new Date(Date.UTC(year,monthIndex+step,1,12)).toISOString().slice(0,7));
  const selections=entries.filter(e=>e.date===date);
- return <div className="calendar-view"><section className="panel calendar-panel">
-  <div className="calendar-head"><h2>{fmt(first,{month:'long',year:'numeric'})}</h2><div className="calendar-controls"><button className="icon-button" aria-label="Previous month" onClick={()=>monthMove(-1)}><Glyph name="left"/></button><button className="icon-button" aria-label="Next month" onClick={()=>monthMove(1)}><Glyph name="right"/></button></div></div>
-  <div className="calendar-grid">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(word=><div className="weekday" key={word}>{word}</div>)}{Array.from({length:offset},(_,i)=><div className="calendar-pad" key={'pad'+i}/>)}{Array.from({length:days},(_,i)=>{
-   const key=shift(first,i), list=entries.filter(e=>e.date===key), t=summary(list,'team'), p=summary(list,'player');
-   const line=(label,short,x)=> (x.total||x.pending)? <span title={label+' '+(x.total?roundRecord(x):'pending')} className={x.total?(x.correct===x.total?'good':x.correct===0?'bad':'mixed'):'muted'}>{short} {x.total?roundRecord(x):'…'}{x.total&&x.pending?' ·':''}</span>:null;
-   return <button className={'day-cell'+(key===date?' selected':'')} aria-pressed={key===date} key={key} onClick={()=>onDay(key)}><b>{i+1}</b>{line('Teams','T',t)}{line('Players','P',p)}</button>;
-  })}</div><div className="legend"><span>T · Team winners</span><span>P · Player forecasts</span><span>… · Pending</span></div>
+ return <div className="calendar-view"><section className="calendar-panel">
+  <div className="calendar-head"><h2 aria-live="polite">{fmt(first,{month:'long',year:'numeric'})}</h2><div className="calendar-controls"><button className="icon-button" aria-label="Previous month" onClick={()=>monthMove(-1)}><Glyph name="left"/></button><button className="icon-button" aria-label="Next month" onClick={()=>monthMove(1)}><Glyph name="right"/></button></div></div>
+  <div className="calendar-grid">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(word=><div className="weekday" key={word}>{word}</div>)}{Array.from({length:cells},(_,i)=>{
+   const key=shift(first,i-offset);
+   const cellMonth=key.slice(0,7);
+   return <button className={cellMonth===month?'day-cell':'day-cell adjacent-month'} key={key}
+    aria-label={fmt(key,{weekday:'long',month:'long',day:'numeric',year:'numeric'})}
+    aria-current={key===today?'date':undefined} aria-pressed={key===date}
+    onClick={()=>{setMonth(cellMonth);onDay(key);}}><span className="day-number">{Number(key.slice(-2))}</span></button>;
+  })}</div>
  </section><div className="calendar-results">
   <section className="panel selected-results"><h2>{longDate(date)}</h2>{!selections.length&&<p>No recorded forecasts for this date.</p>}{selections.map(e=><button className="result-row" key={e.key} onClick={()=>onOpen(e.key)}><span><strong>{e.game.away.code} @ {e.game.home.code}</strong><small>{e.team?'Team '+indicators[e.team.result]:'Team unavailable'} · {e.player?'Player '+indicators[e.player.result]:'Player unavailable'}</small></span><Glyph name="right"/></button>)}</section>
   <Tracker entries={entries} date={date}/>
@@ -754,7 +761,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   </aside></div>
  </>}
  {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,'schedule',game.key,tab)} onOpen={open} onClose={()=>chooseSlate(followSlate?slateDate():date)} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}
- {view==='calendar'&&<><h1 className="sr-only">Results calendar</h1><Calendar date={date} entries={entries} onDay={(d)=>choose(d,'calendar',null,'prediction',false)} onOpen={open}/></>}
+ {view==='calendar'&&<><h1 className="sr-only">Results calendar</h1><Calendar date={date} today={data.today} entries={entries} onDay={(d)=>choose(d,'calendar',null,'prediction',false)} onOpen={open}/></>}
  {view==='notifications'&&<><div className="page-title"><h1>Notifications</h1></div><Notifications alerts={resultHistory} onResult={openResult}/></>}
  {view==='settings'&&<><h1 className="sr-only">Settings</h1><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice}/></>}
  {installHelp&&<div className="panel install-help"><h3>Install from your browser</h3><p>On iPhone or iPad, open this site in Safari and use Share → Add to Home Screen. In supported desktop and Android browsers, look for Install in the address bar or browser menu.</p><button onClick={()=>setInstallHelp(false)}>Close</button></div>}
