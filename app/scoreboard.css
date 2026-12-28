@@ -71,14 +71,15 @@
 .match-tabs button { height:42px; padding:4px; min-height:0; font-size:16px; font-weight:750; }
 .match-tabs button[aria-pressed=true] { color:var(--green); border-bottom-color:#199164; }
 .matchup-team-form { margin-top:12px; }
-.notification-inbox { max-width:640px; padding-top:8px; }
-.inbox-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
-.inbox-filter { position:relative; display:grid; flex:none; place-items:center; width:44px; height:44px; border-radius:12px; background:var(--panel); color:var(--secondary); }
-.inbox-filter .glyph { width:20px; height:20px; stroke-width:2; }
-.inbox-filter[data-filtered] { background:var(--raised); color:var(--brand-accent); }
-.inbox-filter:focus-within { outline:2px solid var(--green); outline-offset:2px; }
-.inbox-filter select { position:absolute; inset:0; width:100%; height:100%; cursor:pointer; opacity:0; }
-.inbox-actions { display:flex; justify-content:flex-end; }
+html:has(.notifications-open) { overscroll-behavior-x:none; }
+.notifications-open,.notifications-open .app-scroll { overflow-x:clip; overscroll-behavior-x:none; touch-action:pan-y pinch-zoom; }
+.notification-inbox { max-width:640px; margin-inline:auto; padding-top:8px; }
+.inbox-toolbar { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; gap:8px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+.inbox-toolbar h1 { font-size:24px; text-align:center; }
+.inbox-heading-icon,.inbox-close.icon-button { display:grid; place-items:center; width:44px; height:44px; border-radius:12px; }
+.inbox-heading-icon { color:var(--green); }
+.inbox-toolbar .glyph { width:20px; height:20px; stroke-width:2; }
+.inbox-actions { display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:4px 12px; margin-block:8px 4px; }
 .inbox-group { border-bottom:1px solid var(--line); }
 .inbox-group-toggle { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; min-height:56px; padding:8px 4px; list-style:none; cursor:pointer; }
 .inbox-group-toggle::-webkit-details-marker { display:none; }
@@ -89,8 +90,15 @@
 .inbox-group-date time { color:var(--muted); font-size:12px; }
 .inbox-count { display:grid; min-width:28px; height:24px; place-items:center; padding-inline:4px; border-radius:8px; background:var(--raised); color:var(--secondary); font-size:12px; font-variant-numeric:tabular-nums; }
 .inbox-mark-read { flex:none; min-height:44px; padding-inline:4px; color:var(--text); }
+.inbox-clear-all.text-button { min-height:44px; padding-inline:12px; background:#261819; color:var(--bad); }
 .inbox-cards { display:grid; gap:12px; list-style:none; margin:0; padding:0 0 12px; }
-.inbox-card { position:relative; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; padding:12px; border-radius:16px; }
+.inbox-swipe { position:relative; min-width:0; overflow:hidden; border-radius:16px; }
+.inbox-card { position:relative; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; padding:12px; border-radius:16px; transform:translateX(calc(-1 * var(--swipe-offset))); transition:transform 160ms var(--ease); user-select:none; }
+.inbox-card[data-dragging] { transition:none; }
+.inbox-clear { position:absolute; inset:0 0 0 auto; display:grid; justify-items:end; align-items:center; width:max(var(--clear-width),var(--swipe-offset)); padding:0; border:0; background:#332223; color:var(--bad); }
+.inbox-clear > span { display:grid; justify-items:center; gap:4px; width:var(--clear-width); font-size:12px; font-weight:600; }
+.inbox-clear:focus-visible { outline-offset:-3px; }
+.inbox-swipe:has(.inbox-clear:focus-visible) .inbox-card:not([data-dragging]) { transform:translateX(calc(-1 * var(--clear-width))); }
 .inbox-card-icon { display:grid; place-items:center; width:40px; height:40px; border-radius:12px; background:#232323; color:var(--secondary); }
 .inbox-card-icon .glyph { width:20px; height:20px; }
 .inbox-card-content { display:grid; gap:2px; overflow-wrap:anywhere; }
@@ -106,8 +114,6 @@
 .inbox-empty { margin-top:8px; }
 .app-shell .notification { position:relative; isolation:isolate; width:44px; height:44px; border:0; background:transparent; }
 .app-shell .notification::before { content:''; position:absolute; inset:4px; z-index:-1; border-radius:8px; }
-.app-shell .notification[aria-current=page] { color:var(--green); }
-.app-shell .notification[aria-current=page]::before { background:var(--raised); }
 .app-shell .notification:focus-visible { outline:none; }
 .app-shell .notification:focus-visible::before { box-shadow:0 0 0 2px var(--green); }
 .notification-dot { position:absolute; top:8px; right:8px; box-shadow:0 0 0 2px var(--panel-deep); }
@@ -121,8 +127,8 @@
 
 @media (hover:hover) {
  .date-strip button:hover,.game-strip button:hover,.score-open:hover { background:var(--raised); }
- .inbox-filter:hover,.app-shell .notification:hover::before { background:var(--raised); }
- .inbox-mark-read:hover { text-decoration:underline; }
+ .inbox-close:hover,.app-shell .notification:hover::before { background:var(--raised); }
+ .inbox-mark-read:hover,.inbox-clear-all:hover,.inbox-clear:hover { text-decoration:underline; }
  .back-button:hover { color:var(--text); }
 }
 @media (max-width:359px) {
@@ -137,6 +143,7 @@
  .app-shell .desktop-nav button { padding:0; justify-content:center; width:44px; height:44px; }
  .app-shell .header-actions { margin-top:auto; }
  .app-shell .main { margin-left:max(64px,calc((100% - 1256px) / 2)); width:min(calc(100% - 64px),1320px); }
+ .app-shell.notifications-open .main { margin-inline:auto; width:min(100%,704px); }
 }
 @media (max-width:1050px) and (min-width:761px) {
  .match-grid.scoreboard-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -152,6 +159,7 @@
   padding-top:env(safe-area-inset-top);
  }
  .app-scroll { min-width:0; overflow:auto; overscroll-behavior-y:none; }
+ .app-shell.notifications-open .app-scroll { overflow-x:hidden; }
  .pull-refresh { display:grid; place-items:center; height:var(--pull-distance,0px); overflow:hidden; color:var(--muted); transition:height 180ms var(--ease); }
  .pull-refresh[data-dragging] { transition:none; }
  .pull-spinner { opacity:var(--pull-opacity,0); transform:rotate(var(--pull-rotation,0deg)); }
@@ -185,6 +193,7 @@
  .app-shell { height:100lvh; }
 }
 @media (prefers-reduced-motion:reduce) {
+ .inbox-card { transition:none; }
  .pull-refresh { transition:none; }
  .pull-refresh[data-refreshing] .pull-spinner { animation:none; }
 }
