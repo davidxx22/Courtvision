@@ -607,14 +607,27 @@ function readNotificationState(fallback=emptyNotificationRead) {
 }
 
 const inboxClearWidth=76;
+const inboxDismissDuration=240;
 
 function NotificationCard({alert,unread,revealed,onReveal,onClear}) {
+ const row=useRef(null);
  const gesture=useRef(null);
+ const frame=useRef(null);
  const [dragOffset,setDragOffset]=useState(null);
+ const [dismissHeight,setDismissHeight]=useState(0);
  const rest=revealed?inboxClearWidth:0;
+ useEffect(()=>()=>{if(frame.current!==null)cancelAnimationFrame(frame.current);},[]);
+
+ function clear(){
+  if(dismissHeight)return;
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){onClear();return;}
+  setDismissHeight(row.current.offsetHeight);
+  // Commit the dismissal even if the inbox closes during the animation.
+  window.setTimeout(onClear,inboxDismissDuration);
+ }
  function start(event){
-  if(event.button!==0||!event.isPrimary)return;
-  gesture.current={id:event.pointerId,x:event.clientX,y:event.clientY,rest,swiping:false};
+  if(event.button!==0||!event.isPrimary||dismissHeight)return;
+  gesture.current={id:event.pointerId,x:event.clientX,y:event.clientY,rest,width:event.currentTarget.clientWidth,swiping:false};
   event.currentTarget.setPointerCapture(event.pointerId);
  }
  function move(event){
@@ -627,20 +640,27 @@ function NotificationCard({alert,unread,revealed,onReveal,onClear}) {
    if(Math.abs(dx)<=8)return;
    active.swiping=true;
   }
-  setDragOffset(Math.min(event.currentTarget.clientWidth,Math.max(0,active.rest+dx)));
+  active.offset=Math.min(active.width,Math.max(0,active.rest+dx));
+  if(frame.current===null)frame.current=requestAnimationFrame(()=>{
+   frame.current=null;
+   setDragOffset(active.offset);
+  });
  }
  function finish(event){
   const active=gesture.current;
   if(active?.id!==event.pointerId)return;
   gesture.current=null;
+  if(frame.current!==null){cancelAnimationFrame(frame.current);frame.current=null;}
   setDragOffset(null);
   if(event.type!=='pointerup'||!active.swiping)return;
   const dx=active.x-event.clientX;
-  if(dx>0&&active.rest+dx>=Math.max(104,event.currentTarget.clientWidth*.36)){onClear();return;}
+  if(dx>0&&active.rest+dx>=Math.max(104,active.width*.36)){clear();return;}
   onReveal(active.rest+dx>=inboxClearWidth/2);
  }
- return <li className="inbox-swipe" style={{'--clear-width':inboxClearWidth+'px','--swipe-offset':(dragOffset??rest)+'px'}}>
-  <button className="inbox-clear" aria-label={'Clear notification for '+alert.name} onClick={onClear}>
+ return <li className="inbox-swipe" ref={row} data-dismissing={Boolean(dismissHeight)||undefined}
+  style={{'--clear-width':inboxClearWidth+'px','--swipe-offset':(dragOffset??rest)+'px',
+   '--dismiss-height':dismissHeight+'px','--dismiss-duration':inboxDismissDuration+'ms'}}>
+  <button className="inbox-clear" aria-label={'Clear notification for '+alert.name} onClick={clear} disabled={Boolean(dismissHeight)}>
    <span><Glyph name="close"/>Clear</span>
   </button>
   <div className="panel inbox-card" data-dragging={dragOffset!==null||undefined} onPointerDown={start} onPointerMove={move}
@@ -670,7 +690,6 @@ function Notifications({alerts,unread,onMarkAll,onClear,onClearAll,onClose}) {
  }
  return <section className="notification-inbox" aria-labelledby="notifications-heading">
   <header className="inbox-toolbar">
-   <span className="inbox-heading-icon"><Glyph name="notifications"/></span>
    <h1 id="notifications-heading">Notifications</h1>
    <button className="icon-button inbox-close" aria-label="Close notifications" onClick={onClose}><Glyph name="close"/></button>
   </header>
@@ -690,7 +709,7 @@ function Notifications({alerts,unread,onMarkAll,onClear,onClearAll,onClose}) {
    </summary>
    <ul className="inbox-cards">{items.map(alert=><NotificationCard key={alert.id} alert={alert} unread={unread.has(alert.id)}
     revealed={revealed===alert.id} onReveal={show=>setRevealed(show?alert.id:null)}
-    onClear={()=>{setRevealed(null);onClear(alert.id);}}/>)}</ul>
+    onClear={()=>{setRevealed(value=>value===alert.id?null:value);onClear(alert.id);}}/>)}</ul>
   </details>)}
   {groups.size===0&&<p className="panel empty inbox-empty" role="status">No notifications</p>}
  </section>;
