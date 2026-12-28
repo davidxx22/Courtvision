@@ -133,7 +133,7 @@ function Calendar({date,today,entries,onDay,onOpen}) {
  const cells=Math.ceil((offset+days)/7)*7;
  const monthMove=(step)=>setMonth(new Date(Date.UTC(year,monthIndex+step,1,12)).toISOString().slice(0,7));
  const selections=entries.filter(e=>e.date===date);
- return <div className="calendar-view"><section className="calendar-panel">
+ return <div className="calendar-view"><section className="panel calendar-panel">
   <div className="calendar-head"><h2 aria-live="polite">{fmt(first,{month:'long',year:'numeric'})}</h2><div className="calendar-controls"><button className="icon-button" aria-label="Previous month" onClick={()=>monthMove(-1)}><Glyph name="left"/></button><button className="icon-button" aria-label="Next month" onClick={()=>monthMove(1)}><Glyph name="right"/></button></div></div>
   <div className="calendar-grid">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(word=><div className="weekday" key={word}>{word}</div>)}{Array.from({length:cells},(_,i)=>{
    const key=shift(first,i-offset);
@@ -141,7 +141,7 @@ function Calendar({date,today,entries,onDay,onOpen}) {
    return <button className={cellMonth===month?'day-cell':'day-cell adjacent-month'} key={key}
     aria-label={fmt(key,{weekday:'long',month:'long',day:'numeric',year:'numeric'})}
     aria-current={key===today?'date':undefined} aria-pressed={key===date}
-    onClick={()=>{setMonth(cellMonth);onDay(key);}}><span className="day-number">{Number(key.slice(-2))}</span></button>;
+    onClick={()=>{setMonth(cellMonth);onDay(key);}}>{Number(key.slice(-2))}</button>;
   })}</div>
  </section><div className="calendar-results">
   <section className="panel selected-results"><h2>{longDate(date)}</h2>{!selections.length&&<p>No recorded forecasts for this date.</p>}{selections.map(e=><button className="result-row" key={e.key} onClick={()=>onOpen(e.key)}><span><strong>{e.game.away.code} @ {e.game.home.code}</strong><small>{e.team?'Team '+indicators[e.team.result]:'Team unavailable'} · {e.player?'Player '+indicators[e.player.result]:'Player unavailable'}</small></span><Glyph name="right"/></button>)}</section>
