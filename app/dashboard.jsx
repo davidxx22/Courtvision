@@ -11,6 +11,7 @@ import { oneXBetNbaUrl, parseEnteredMarkets, validPlayerLine } from '../lib/play
 import { screenshotMarketDraft } from '../lib/market-screenshot.mjs';
 import { useAppRefresh } from './use-app-refresh.js';
 import { useTrackedForecasts } from './use-tracked-forecasts.js';
+import { PlayerLiveProgress } from './player-live-progress.jsx';
 import './scoreboard.css';
 import './player-stats.css';
 
@@ -449,6 +450,7 @@ function PlayerForecast({game,player}) {
   <h2 className="player-with-badge">{player.name} <AvailabilityBadge report={availability}/></h2>
   <div className="projection-headline">{stat?direction+' '+stat.line:range.low+'–'+range.high} {statName}</div>
   <div className="projection-context">{game.away.code} at {game.home.code} · {tipLabel(game.time)} PHT</div>
+  <PlayerLiveProgress game={game} player={player}/>
   {player.restored&&<p className="help">Earlier projection restored on this device.</p>}
   {!player.restored&&<>
   {player.market&&<p className="help">{player.market.method==='feed'?'1xBet line via OpticOdds':'1xBet line you entered'} · {tipLabel(player.market.checkedAt)} PHT</p>}
@@ -571,7 +573,7 @@ function winnerEstimate(game) {
  if(!team||!Number.isFinite(team.probability)||team.probability<0||team.probability>100)return null;
  return [game.away,game.home].some(side=>side.code===team.code)?team:null;
 }
-function GameWinner({game,children,showDetails=false}) {
+function GameWinner({game,showDetails=false}) {
  const estimate=winnerEstimate(game);
  const sides=estimate?[game.away,game.home].map(team=>({
   team, chance:team.code===estimate.code?estimate.probability:100-estimate.probability,
@@ -579,7 +581,6 @@ function GameWinner({game,children,showDetails=false}) {
  const winner=showDetails&&game?[game.away,game.home].find(side=>side.code===winnerCode(game)):null;
  return <section className="game-winner" aria-label="Game winner">
   <div className="game-winner-heading"><h3>Game winner</h3>{estimate&&<small>Pregame estimate</small>}</div>
-  {children}
   {sides?<><div className="winner-options">{sides.map(({team,chance})=><div key={team.code} className="winner-option" data-favorite={chance>50||undefined}>
    <span>{team.code}</span><strong>{chance}%</strong>
   </div>)}</div>
@@ -593,20 +594,20 @@ function GameWinner({game,children,showDetails=false}) {
 }
 function DataForecasts({games,updatedAt}) {
  const [selectedGame,setSelectedGame]=useState('');
- const game=games.find(item=>item.key===selectedGame)??games.find(winnerEstimate)??games[0];
- const ready=games.filter(item=>item.analysis.player).length;
+ const game=games.find(item=>item.key===selectedGame)??games.find(item=>item.status==='live'&&item.analysis.player)??
+  games.find(item=>item.analysis.player)??games.find(winnerEstimate)??games[0];
+ const player=game?.analysis.player;
  return <section className="panel source-panel">
   <h3 className="card-title">Data &amp; forecasts</h3>
-  <div className="projection-coverage">
-   <div><span id="projection-coverage-label">Player projections</span>{games.length>0&&<strong>{Math.round(100*ready/games.length)}%</strong>}</div>
-   {games.length>0&&<progress value={ready} max={games.length} aria-labelledby="projection-coverage-label" aria-describedby="projection-coverage-note"/>}
-   <small id="projection-coverage-note">{games.length?(`${ready} of ${games.length} games with projections`):'No games to project'}</small>
+  {games.length>1&&<select className="forecast-matchup" aria-label="Forecast matchup" value={game.key} onChange={event=>setSelectedGame(event.target.value)}>
+   {games.map(item=><option key={item.key} value={item.key}>{item.away.code} @ {item.home.code}</option>)}
+  </select>}
+  <div className="source-player">
+   <h3>Player projection</h3>
+   {player?<PlayerLiveProgress key={game.key} game={game} player={player} showSelection/>:
+    <p className="game-winner-note">{game?'No player projection for this matchup.':'No games to project.'}</p>}
   </div>
-  <GameWinner game={game}>
-   {games.length>1&&<select aria-label="Game winner matchup" value={game.key} onChange={event=>setSelectedGame(event.target.value)}>
-    {games.map(item=><option key={item.key} value={item.key}>{item.away.code} @ {item.home.code}</option>)}
-   </select>}
-  </GameWinner>
+  <GameWinner game={game}/>
   <div className="source-update"><span>Last update</span><b>{updatedAt?fmt(dateKey(updatedAt),{month:'short',day:'numeric'})+' · '+tipLabel(updatedAt):'Unavailable'}</b></div>
  </section>;
 }

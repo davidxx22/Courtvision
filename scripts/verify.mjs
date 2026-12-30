@@ -63,6 +63,58 @@ test('the results endpoint returns a final score and a validated box for a track
   }
 });
 
+test('live player box scores are opt-in and cannot settle a projection before the final',async()=>{
+  const network=globalThis.fetch;
+  const preview=process.env.COURTVISION_SAVED_PREVIEW;
+  delete process.env.COURTVISION_SAVED_PREVIEW;
+  const date='2026-12-28';
+  const key='PHI-LAC-'+date;
+  const started='2026-12-28T02:00:00Z';
+  const makeTeam=(abbrev,isHome,score)=>({abbrev,isHome,score});
+  const teams=[makeTeam('PHI',false,5),makeTeam('LAC',true,8)];
+  const stats=(team,id,points,assists)=>({tm:{abbrev:team},stats:[{
+    keys:['minutes','points','rebounds','assists'], athlts:[{athlt:{id},stats:['12',points,2,assists]}],
+  }]});
+  const respond=(content)=>new Response("window['__espnfitt__']="+JSON.stringify({page:{content}})+'</script>');
+  const read=(live=false)=>readResults(new Request('http://localhost/api/results?'+new URLSearchParams({date,game:key,box:key,...(live?{live:'1'}:{})})));
+  let final=false;
+  let unavailable=false;
+  let boxRequests=0;
+  globalThis.fetch=async url=>{
+    if(String(url).includes('/scoreboard/'))return respond({scoreboard:{evts:[{
+      id:'401999999',date:started,status:{state:final?'post':'in',description:final?'Final':'In progress'},competitors:teams,
+    }]}});
+    assert.ok(String(url).endsWith('/boxscore/_/gameId/401999999'));
+    boxRequests++;
+    if(unavailable)return new Response(null,{status:503});
+    return respond({gamepackage:{bxscr:[stats('PHI','other',5,1),stats('LAC','harden',8,final?7:4)]}});
+  };
+  try {
+    assert.deepEqual(await (await read()).json(),{finals:[]});
+    assert.equal(boxRequests,0);
+    const response=await read(true);
+    assert.equal(response.headers.get('cache-control'),'no-store');
+    const inProgress=await response.json();
+    assert.deepEqual(inProgress.finals,[]);
+    assert.equal(inProgress.live[0].game.status,'live');
+    assert.deepEqual(inProgress.live[0].box.find(row=>row.id==='harden'),{id:'harden',team:'LAC',pts:8,reb:2,ast:4});
+    unavailable=true;
+    const delayed=await (await read(true)).json();
+    assert.equal(delayed.live[0].box,null);
+    assert.deepEqual(delayed.finals,[]);
+    unavailable=false;
+    final=true;
+    const complete=await (await read(true)).json();
+    assert.deepEqual(complete.live,[]);
+    assert.equal(complete.finals[0].game.status,'final');
+    assert.equal(complete.finals[0].box.find(row=>row.id==='harden').ast,7);
+  } finally {
+    globalThis.fetch=network;
+    if(preview===undefined)delete process.env.COURTVISION_SAVED_PREVIEW;
+    else process.env.COURTVISION_SAVED_PREVIEW=preview;
+  }
+});
+
 test('NBA Christmas games appear as December 26 in Manila',()=>{
   const slate=snapshot.days['20261225'];
   assert.equal(slate.length,5);

@@ -11,6 +11,7 @@ export async function GET(request) {
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date??'')||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||
    !keys.length||keys.length>16||keys.some(key=>!key.endsWith('-'+date)||!teams.test(key.slice(0,-11)))||
    [...playerKeys].some(key=>!keys.includes(key)))return Response.json({error:'Choose valid matchups.'},{status:400});
- const finals=await trackedResults(date,new Set(keys),playerKeys);
- return Response.json({finals},{headers:{'Cache-Control':'no-store'}});
+ const includeLive=params.get('live')==='1';
+ const results=await trackedResults(date,new Set(keys),playerKeys,includeLive);
+ return Response.json(results,{headers:{'Cache-Control':'no-store'}});
 }
