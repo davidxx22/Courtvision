@@ -39,7 +39,7 @@ img { display: block; max-width: 100%; }
 .section-label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
 .section-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
-.tracker, .source-panel, .stat-panel, .projection-chart, .calendar-panel { padding: 16px; }
+.tracker, .players-projection, .stat-panel, .projection-chart, .calendar-panel { padding: 16px; }
 .good { color: var(--green); }
 .bad { color: var(--bad); }
 .mixed { color: var(--amber); }
@@ -79,8 +79,11 @@ img { display: block; max-width: 100%; }
 .projection-accuracy-heading strong { font-size: 20px; font-variant-numeric: tabular-nums; }
 .projection-accuracy small { color: var(--muted); }
 .text-button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--secondary); font-size: 13px; font-weight: 500; white-space: nowrap; }
-.source-panel { display: grid; gap: 14px; }
-.source-player, .player-live-progress { display: grid; gap: 7px; }
+.players-projection { display: grid; gap: 12px; }
+.players-projection ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.players-projection li + li { border-top: 1px solid var(--line); padding-top: 12px; }
+.players-projection > p { color: var(--muted); }
+.player-live-progress { display: grid; gap: 7px; }
 .player-projection .player-live-progress { margin-block: 12px; padding: 12px; border-radius: 10px; background: var(--raised); }
 .player-live-progress > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .player-live-progress .projection-selection { display: grid; gap: 2px; }
@@ -89,21 +92,16 @@ img { display: block; max-width: 100%; }
 .player-live-progress .projection-stat-count { font-variant-numeric: tabular-nums; }
 .player-live-progress[data-tone=bad] { --progress-fill: var(--bad); }
 .player-live-progress[data-tone=neutral] { --progress-fill: var(--amber); }
-.source-update { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .projection-stat-count { color: var(--brand-accent); font-size: 20px; font-variant-numeric: tabular-nums; }
-.player-live-progress small, .source-update { color: var(--muted); font-size: 12px; }
+.player-live-progress small { color: var(--muted); font-size: 12px; }
 .player-live-progress progress { display: block; appearance: none; width: 100%; height: 8px; overflow: hidden; border: 0; border-radius: 10px; background: #2b2b2b; color: var(--green); }
 .player-live-progress progress::-webkit-progress-bar { border-radius: 10px; background: #2b2b2b; }
 .player-live-progress progress::-webkit-progress-value { border-radius: 10px; background: var(--progress-fill, var(--green)); }
 .player-live-progress progress::-moz-progress-bar { border-radius: 10px; background: var(--progress-fill, var(--green)); }
-.source-update { border-top: 1px solid var(--line); padding-top: 10px; }
-.source-update b { color: var(--secondary); text-align: end; }
 .matchup-winner { padding: 16px; }
 .game-winner { --winner-quiet: #102b47; --winner-favorite: #145681; min-width: 0; display: grid; gap: 9px; }
-.source-panel .game-winner { border-top: 1px solid var(--line); padding-top: 12px; }
 .game-winner-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
 .game-winner-heading small, .game-winner-note, .winner-method { color: var(--muted); font-size: 12px; }
-.forecast-matchup { min-width: 0; width: 100%; min-height: 40px; border: 1px solid #343434; border-radius: 8px; padding: 4px 8px; background: var(--raised); color: var(--text); font-size: 13px; }
 .winner-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .winner-option { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 6px; min-width: 0; padding: 6px 4px; border-radius: 40px; background: var(--winner-quiet); color: #f3f7ff; font-weight: 600; }
 .winner-option[data-favorite], .winner-split [data-favorite] { background: var(--winner-favorite); }

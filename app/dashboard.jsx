@@ -573,42 +573,32 @@ function winnerEstimate(game) {
  if(!team||!Number.isFinite(team.probability)||team.probability<0||team.probability>100)return null;
  return [game.away,game.home].some(side=>side.code===team.code)?team:null;
 }
-function GameWinner({game,showDetails=false}) {
+function GameWinner({game}) {
  const estimate=winnerEstimate(game);
  const sides=estimate?[game.away,game.home].map(team=>({
   team, chance:team.code===estimate.code?estimate.probability:100-estimate.probability,
  })):null;
- const winner=showDetails&&game?[game.away,game.home].find(side=>side.code===winnerCode(game)):null;
+ const winner=[game.away,game.home].find(side=>side.code===winnerCode(game));
  return <section className="game-winner" aria-label="Game winner">
   <div className="game-winner-heading"><h3>Game winner</h3>{estimate&&<small>Pregame estimate</small>}</div>
   {sides?<><div className="winner-options">{sides.map(({team,chance})=><div key={team.code} className="winner-option" data-favorite={chance>50||undefined}>
    <span>{team.code}</span><strong>{chance}%</strong>
   </div>)}</div>
    <div className="winner-split" aria-hidden="true">{sides.map(({team,chance})=><span key={team.code} data-favorite={chance>50||undefined} style={{flexBasis:chance+'%'}}/>)}</div>
-  </>:<p className="game-winner-note">{game?'No pregame estimate for this matchup.':'No matchups to compare.'}</p>}
+  </>:<p className="game-winner-note">No pregame estimate for this matchup.</p>}
   {winner&&<p className="game-winner-note">Final winner · {winner.nickname??winner.code}</p>}
-  {showDetails&&estimate?.why?.length>0&&<details className="winner-method">
+  {estimate?.why?.length>0&&<details className="winner-method">
    <summary>How it’s estimated</summary><ul>{estimate.why.map(reason=><li key={reason}>{reason}</li>)}</ul>
   </details>}
  </section>;
 }
-function DataForecasts({games,updatedAt}) {
- const [selectedGame,setSelectedGame]=useState('');
- const game=games.find(item=>item.key===selectedGame)??games.find(item=>item.status==='live'&&item.analysis.player)??
-  games.find(item=>item.analysis.player)??games.find(winnerEstimate)??games[0];
- const player=game?.analysis.player;
- return <section className="panel source-panel">
-  <h3 className="card-title">Data &amp; forecasts</h3>
-  {games.length>1&&<select className="forecast-matchup" aria-label="Forecast matchup" value={game.key} onChange={event=>setSelectedGame(event.target.value)}>
-   {games.map(item=><option key={item.key} value={item.key}>{item.away.code} @ {item.home.code}</option>)}
-  </select>}
-  <div className="source-player">
-   <h3>Player projection</h3>
-   {player?<PlayerLiveProgress key={game.key} game={game} player={player} showSelection/>:
-    <p className="game-winner-note">{game?'No player projection for this matchup.':'No games to project.'}</p>}
-  </div>
-  <GameWinner game={game}/>
-  <div className="source-update"><span>Last update</span><b>{updatedAt?fmt(dateKey(updatedAt),{month:'short',day:'numeric'})+' · '+tipLabel(updatedAt):'Unavailable'}</b></div>
+function PlayersProjection({games,loading}) {
+ const projections=games.filter(game=>game.analysis.player);
+ return <section className="panel players-projection" aria-labelledby="players-projection-title" aria-busy={loading}>
+  <h3 className="card-title" id="players-projection-title">Players Projection</h3>
+  {projections.length>0?<ul>{projections.map(game=><li key={game.key}>
+   <PlayerLiveProgress game={game} player={game.analysis.player} showSelection/>
+  </li>)}</ul>:<p role="status">{loading?'Loading player projections…':'No players selected for this date.'}</p>}
  </section>;
 }
 function Detail({game,games,activeTab,onTab,onOpen,onClose,backLabel,onTrackPlayer,restore}) {
@@ -626,7 +616,7 @@ function Detail({game,games,activeTab,onTab,onOpen,onClose,backLabel,onTrackPlay
   <time dateTime={game.time}>{startDate}</time><small>{game.status!=='scheduled'?startTime+' PHT':'PHT'}</small>
  </div><MatchSide team={game.home}/></div>
  <div className="tabs match-tabs" role="group" aria-label="Matchup tabs">{matchTabs.map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>onTab(id)}>{label}</button>)}</div>
- {tab==='prediction'&&<div className="detail-panels game-analysis"><div className="panel matchup-winner"><GameWinner game={game} showDetails/></div>
+ {tab==='prediction'&&<div className="detail-panels game-analysis"><div className="panel matchup-winner"><GameWinner game={game}/></div>
  <PlayerProjection game={game} player={player} onTrackPlayer={onTrackPlayer} restore={restore}/>
  <AvailabilityReport items={game.analysis.injuries??[]} available={game.analysis.injuries!==null} time={game.analysis.injuryAt} source={game.analysis.injurySource}/></div>}
  {tab==='prediction'&&<details className="history-disclosure matchup-team-form"><summary>Team stats</summary><TeamStats game={game}/></details>}
@@ -1014,7 +1004,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
    {!games.length&&!error&&<div className="panel empty">{data.date!==date?'Loading matchups…':data.verified?'No NBA games scheduled.':'The schedule is unavailable for this date.'}</div>}
    <div className="slate-tools"><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">Official NBA &amp; ESPN Data <BadgeCheck className="glyph source-verified" fill="currentColor" strokeWidth={2}/></a>{!data.previewMode&&<button className="text-button" disabled={busy||offline} onClick={()=>refresh(date,true)}><Glyph name="refresh"/>{busy?'Updating…':'Refresh'}</button>}</div>
   </section><aside className="sidebar">
-  <DataForecasts key={date} games={games} updatedAt={data.updatedAt}/>
+  <PlayersProjection games={games} loading={data.date!==date&&!error}/>
   </aside></div>
  </>}
  {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,view,game.key,tab)} onOpen={open} onClose={()=>view==='results'?choose(date,'results'):chooseSlate(followSlate?slateDate():date)} backLabel={view==='results'?'Back to date results':'Back to scoreboard'} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}
