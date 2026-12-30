@@ -27,7 +27,7 @@ const basePrefs={ready:false,results:true,daily:true};
 const snapshotKey='courtvision:board:';
 const notificationReadKey='courtvision:notifications-read';
 const emptyNotificationRead={before:0,ids:[],dismissed:[]};
-const roundRecord=(stats)=>stats.total?stats.correct+'/'+stats.total:'—';
+const accuracyPercent=({correct,total})=>Math.round(100*correct/total);
 const indicators={correct:'Correct',incorrect:'Incorrect',pending:'Pending',void:'Excluded'};
 function status(game){
  if(game.status==='scheduled'&&Date.parse(game.time)<Date.now())return 'Awaiting result';
@@ -112,16 +112,21 @@ function DateStrip({dates,date,today,onDay}) {
   })}
  </div>;
 }
+function ProjectionAccuracy({record}) {
+ return <div className="projection-accuracy">
+  <div className="projection-accuracy-heading"><span>Player projection accuracy</span>{record.total>0&&<strong>{accuracyPercent(record)}%</strong>}</div>
+  <small>{record.total?`${record.correct} correct · ${record.incorrect} incorrect`:'No verified player results'}{record.pending>0&&` · ${record.pending} pending`}</small>
+ </div>;
+}
 function Tracker({entries,date}) {
  const [period,setPeriod]=useState('Day');
  const anchor=new Date(date+'T12:00:00Z').getUTCDay();
  const weekStart=shift(date,-((anchor+6)%7));
  const filtered=entries.filter(e=>period==='Day'?e.date===date:period==='Week'? e.date>=weekStart&&e.date<=shift(weekStart,6):e.date.slice(0,7)===date.slice(0,7));
- const team=summary(filtered,'team'), player=summary(filtered,'player');
  return <section className="panel tracker">
-  <h2 className="card-title">Forecast accuracy</h2>
+  <h2 className="card-title">Player projections</h2>
   <div className="segmented">{periods.map(p=><button key={p} aria-pressed={p===period} onClick={()=>setPeriod(p)}>{p}</button>)}</div>
-  {[['Team winners',team],['Player forecasts',player]].map(([label,x])=><div className="result-block" key={label}><div className="result-name"><span>{label}</span><strong>{roundRecord(x)}</strong></div><small>{x.total?x.correct+' correct · '+x.incorrect+' incorrect': 'No verified results'}{x.pending?' · '+x.pending+' pending':''}</small></div>)}
+  <ProjectionAccuracy record={summary(filtered,'player')}/>
  </section>;
 }
 function Calendar({date,today,entries,onDay}) {
@@ -141,17 +146,14 @@ function Calendar({date,today,entries,onDay}) {
   <div className="calendar-grid">{Array.from({length:cells},(_,i)=>{
    const key=shift(first,i-offset);
    const cellMonth=key.slice(0,7);
-   const dayEntries=entries.filter(entry=>entry.date===key);
-   const records=[['Team winners',summary(dayEntries,'team')],['Player forecasts',summary(dayEntries,'player')]]
-    .filter(([,record])=>record.total);
+   const record=summary(entries.filter(entry=>entry.date===key),'player');
    const dayLabel=fmt(key,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
    return <button className={cellMonth===month?'day-cell':'day-cell adjacent-month'} key={key}
-    aria-label={[dayLabel,...records.map(([label,r])=>`${label} ${r.correct} of ${r.total} correct`)].join(', ')}
+    aria-label={record.total?`${dayLabel}, ${record.correct} of ${record.total} player projections correct`:dayLabel}
     aria-current={key===today?'date':undefined} aria-pressed={key===date}
     onClick={()=>onDay(key)}>
     <span className="day-number">{Number(key.slice(-2))}</span>
-    {records.length>0&&<span className="day-records" aria-hidden="true">{records.map(([label,r])=>
-     <span key={label} title={label+' '+roundRecord(r)} className={r.correct===r.total?'good':r.correct===0?'bad':'mixed'}>{roundRecord(r)}</span>)}</span>}
+    {record.total>0&&<span aria-hidden="true" className={'day-projection '+(record.correct===record.total?'good':record.correct===0?'bad':'mixed')}>{accuracyPercent(record)}%</span>}
    </button>;
   })}</div>
  </section>;
@@ -169,7 +171,6 @@ function ResultMatchCard({entry,game,onOpen}) {
  const {team,player}=entry;
  const hasScore=Number.isFinite(away.score)&&Number.isFinite(home.score);
  const winner=winnerCode(game);
- const actualWinner=[away,home].find(side=>side.code===(team?.actual??winner))?.nickname;
  const gameStatus=status(game);
  const hasOutcome=Boolean(team?.actual)||Number.isFinite(player?.actual);
  const statusLabel=!hasScore&&gameStatus==='Awaiting result'&&hasOutcome?'Score unavailable':gameStatus;
@@ -196,8 +197,6 @@ function ResultMatchCard({entry,game,onOpen}) {
    <span className="recap-chevron"><Glyph name="down"/></span>
   </summary>
   <div className="recap-details">
-   <RecapResult label="Team forecast" prediction={team?`${team.name} to win`:'No forecast recorded'}
-    actualLabel="Winner" actual={actualWinner} result={team?.result}/>
    <RecapResult label="Player projection" prediction={playerPrediction}
     actualLabel="Actual" actual={actualStat} result={player?.result}/>
    {onOpen&&<a className="recap-matchup-link" href={matchupUrl} onClick={event=>{
@@ -216,14 +215,7 @@ function DayResults({date,entries,games,tracked,hidden,onBack,onOpen}) {
    <h1 id="day-results-title">{longDate(date)}</h1>
   </div>
   {selections.length===0?<p className="panel empty">No recorded forecasts for this date.</p>:<>
-   <div className="recap-totals" role="group" aria-label="Daily forecast accuracy">
-    {[['team','Team forecasts'],['player','Player projections']].map(([field,label])=>{
-     const record=summary(selections,field);
-     return <div className="recap-total" key={field}>
-      <span>{label}</span><b>{roundRecord(record)}</b>{record.pending>0&&<small>{record.pending} pending</small>}
-     </div>;
-    })}
-   </div>
+   <div className="panel recap-total"><ProjectionAccuracy record={summary(selections,'player')}/></div>
    <div className="recap-matchups">
     {selections.map(entry=>{
      const matchup=gamesByKey.get(entry.key);
@@ -574,8 +566,52 @@ function TeamStats({game}) {
 function MatchSide({team}) {
  return <div className="match-side"><Logo team={team}/><span><b>{Number.isFinite(team.score)?team.score:team.record??'—'}</b><small>{team.nickname}</small></span></div>;
 }
+function winnerEstimate(game) {
+ const team=game?.analysis.team;
+ if(!team||!Number.isFinite(team.probability)||team.probability<0||team.probability>100)return null;
+ return [game.away,game.home].some(side=>side.code===team.code)?team:null;
+}
+function GameWinner({game,children,showDetails=false}) {
+ const estimate=winnerEstimate(game);
+ const sides=estimate?[game.away,game.home].map(team=>({
+  team, chance:team.code===estimate.code?estimate.probability:100-estimate.probability,
+ })):null;
+ const winner=showDetails&&game?[game.away,game.home].find(side=>side.code===winnerCode(game)):null;
+ return <section className="game-winner" aria-label="Game winner">
+  <div className="game-winner-heading"><h3>Game winner</h3>{estimate&&<small>Pregame estimate</small>}</div>
+  {children}
+  {sides?<><div className="winner-options">{sides.map(({team,chance})=><div key={team.code} className="winner-option" data-favorite={chance>50||undefined}>
+   <span>{team.code}</span><strong>{chance}%</strong>
+  </div>)}</div>
+   <div className="winner-split" aria-hidden="true">{sides.map(({team,chance})=><span key={team.code} data-favorite={chance>50||undefined} style={{flexBasis:chance+'%'}}/>)}</div>
+  </>:<p className="game-winner-note">{game?'No pregame estimate for this matchup.':'No matchups to compare.'}</p>}
+  {winner&&<p className="game-winner-note">Final winner · {winner.nickname??winner.code}</p>}
+  {showDetails&&estimate?.why?.length>0&&<details className="winner-method">
+   <summary>How it’s estimated</summary><ul>{estimate.why.map(reason=><li key={reason}>{reason}</li>)}</ul>
+  </details>}
+ </section>;
+}
+function DataForecasts({games,updatedAt}) {
+ const [selectedGame,setSelectedGame]=useState('');
+ const game=games.find(item=>item.key===selectedGame)??games.find(winnerEstimate)??games[0];
+ const ready=games.filter(item=>item.analysis.player).length;
+ return <section className="panel source-panel">
+  <h3 className="card-title">Data &amp; forecasts</h3>
+  <div className="projection-coverage">
+   <div><span id="projection-coverage-label">Player projections</span>{games.length>0&&<strong>{Math.round(100*ready/games.length)}%</strong>}</div>
+   {games.length>0&&<progress value={ready} max={games.length} aria-labelledby="projection-coverage-label" aria-describedby="projection-coverage-note"/>}
+   <small id="projection-coverage-note">{games.length?(`${ready} of ${games.length} games with projections`):'No games to project'}</small>
+  </div>
+  <GameWinner game={game}>
+   {games.length>1&&<select aria-label="Game winner matchup" value={game.key} onChange={event=>setSelectedGame(event.target.value)}>
+    {games.map(item=><option key={item.key} value={item.key}>{item.away.code} @ {item.home.code}</option>)}
+   </select>}
+  </GameWinner>
+  <div className="source-update"><span>Last update</span><b>{updatedAt?fmt(dateKey(updatedAt),{month:'short',day:'numeric'})+' · '+tipLabel(updatedAt):'Unavailable'}</b></div>
+ </section>;
+}
 function Detail({game,games,activeTab,onTab,onOpen,onClose,backLabel,onTrackPlayer,restore}) {
- const {team,player}=game.analysis;
+ const {player}=game.analysis;
  const selectedTeam=[game.away,game.home].find(side=>side.code===activeTab);
  const tab=selectedTeam?.code??'prediction';
  const matchTabs=[['prediction','Prediction'],[game.away.code,game.away.code],[game.home.code,game.home.code]];
@@ -589,7 +625,7 @@ function Detail({game,games,activeTab,onTab,onOpen,onClose,backLabel,onTrackPlay
   <time dateTime={game.time}>{startDate}</time><small>{game.status!=='scheduled'?startTime+' PHT':'PHT'}</small>
  </div><MatchSide team={game.home}/></div>
  <div className="tabs match-tabs" role="group" aria-label="Matchup tabs">{matchTabs.map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>onTab(id)}>{label}</button>)}</div>
- {tab==='prediction'&&<div className="detail-panels game-analysis"><section className="panel stat-panel"><div className="section-label">Team forecast</div><h2>{team?team.name+' · '+team.probability+'%':'Forecast unavailable'}</h2>{team?<><ul>{team.why.map(x=><li key={x}>{x}</li>)}</ul><p className="help">Estimated probability from the team model. Lineup changes can shift the matchup.</p>{team.result!=='pending'&&<p className={team.result==='correct'?'good':'muted'}>{indicators[team.result]}{team.actual?' · Winner '+team.actual:''}</p>}</>:<p className="help">A forecast requires five verified recent games per team and a pre-tipoff snapshot.</p>}</section>
+ {tab==='prediction'&&<div className="detail-panels game-analysis"><div className="panel matchup-winner"><GameWinner game={game} showDetails/></div>
  <PlayerProjection game={game} player={player} onTrackPlayer={onTrackPlayer} restore={restore}/>
  <AvailabilityReport items={game.analysis.injuries??[]} available={game.analysis.injuries!==null} time={game.analysis.injuryAt} source={game.analysis.injurySource}/></div>}
  {tab==='prediction'&&<details className="history-disclosure matchup-team-form"><summary>Team stats</summary><TeamStats game={game}/></details>}
@@ -928,8 +964,6 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   if(prompt){await prompt.prompt();await prompt.userChoice;setPrompt(null);}
   else setInstallHelp(v=>!v);
  }
- const hasTeam=games.filter(g=>g.analysis.team).length;
- const hasPlayer=games.filter(g=>g.analysis.player).length;
  const nav=[['schedule','Scores'],['calendar','Calendar'],['settings','Settings']];
  const activeSection=view==='results'?'calendar':view;
  const navigate=(target)=>target==='schedule'?chooseSlate():choose(date,target);
@@ -979,7 +1013,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
    {!games.length&&!error&&<div className="panel empty">{data.date!==date?'Loading matchups…':data.verified?'No NBA games scheduled.':'The schedule is unavailable for this date.'}</div>}
    <div className="slate-tools"><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">Official NBA &amp; ESPN Data <BadgeCheck className="glyph source-verified" fill="currentColor" strokeWidth={2}/></a>{!data.previewMode&&<button className="text-button" disabled={busy||offline} onClick={()=>refresh(date,true)}><Glyph name="refresh"/>{busy?'Updating…':'Refresh'}</button>}</div>
   </section><aside className="sidebar">
-  <section className="panel source-panel"><h3 className="card-title">Data &amp; forecasts</h3><div><span>Team forecasts</span><b>{hasTeam}/{games.length}</b></div><div><span>Player projections</span><b>{hasPlayer}/{games.length}</b></div><div><span>Last update</span><b>{data.updatedAt?fmt(dateKey(data.updatedAt),{month:'short',day:'numeric'})+' · '+tipLabel(data.updatedAt):'Unavailable'}</b></div></section>
+  <DataForecasts key={date} games={games} updatedAt={data.updatedAt}/>
   </aside></div>
  </>}
  {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,view,game.key,tab)} onOpen={open} onClose={()=>view==='results'?choose(date,'results'):chooseSlate(followSlate?slateDate():date)} backLabel={view==='results'?'Back to date results':'Back to scoreboard'} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}
