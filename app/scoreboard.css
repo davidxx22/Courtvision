@@ -72,7 +72,7 @@
 .tabs.match-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; margin:0 0 8px; border-block:1px solid var(--line); }
 .match-tabs button { height:42px; padding:4px; min-height:0; font-size:16px; font-weight:750; }
 .match-tabs button[aria-pressed=true] { color:var(--green); border-bottom-color:#199164; }
-.matchup-team-form { margin-top:12px; }
+.matchup-team-stats { margin-top:16px; }
 html:has(.notifications-open) { overscroll-behavior-x:none; }
 .notifications-open,.notifications-open .app-scroll { overflow-x:clip; overscroll-behavior-x:none; touch-action:pan-y pinch-zoom; }
 .notification-inbox { max-width:640px; margin-inline:auto; padding-top:8px; }

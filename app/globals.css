@@ -189,8 +189,7 @@ img { display: block; max-width: 100%; }
 .tabs button[aria-pressed=true] { border-color: var(--green); color: var(--text); }
 .detail-panels, .team-stats-grid { display: grid; gap: 12px; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .team-stats-grid { margin: 12px 0; }
-.game-analysis { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); grid-template-rows: auto 1fr; }
-.game-analysis > section:nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
+.game-analysis { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); }
 .stat-panel h2, .stat-panel h3 { margin-block: 4px; }
 .stat-panel p { margin-top: 8px; color: var(--secondary); }
 .stat-panel p.help, .stat-panel p.muted { color: var(--muted); }
@@ -206,8 +205,7 @@ img { display: block; max-width: 100%; }
 .form-row { display: flex; justify-content: space-between; gap: 12px; padding-block: 8px; border-bottom: 1px solid var(--line); font-size: 13px; }
 .form-row:last-child { border-bottom: 0; }
 .form-row b { font-variant-numeric: tabular-nums; text-align: right; }
-.sources { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 16px; color: var(--muted); font-size: 12px; }
-.sources a { display: inline-flex; align-items: center; gap: 4px; }
+.forecast-recorded { margin-top: 16px; color: var(--muted); font-size: 12px; }
 
 .projection-headline { color: var(--text); font-size: 24px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .projection-context { color: var(--muted); margin-top: 4px; font-size: 12px; }
@@ -295,8 +293,7 @@ select, input[type=number] { min-height: 36px; border: 1px solid var(--line); bo
   .mobile-nav button { display: grid; justify-items: center; gap: 4px; padding: 4px; min-height: 44px; font-size: 12px; }
 }
 @media (max-width: 620px) {
-  .game-analysis, .team-stats-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
-  .game-analysis > section:nth-child(2) { grid-column: auto; grid-row: auto; }
+  .game-analysis, .team-stats-grid { grid-template-columns: minmax(0, 1fr); }
   .detail-head .team-row { flex-direction: column; text-align: center; gap: 4px; }
   .detail-head .team-score { display: none; }
   .detail-head { gap: 8px; padding: 12px; }

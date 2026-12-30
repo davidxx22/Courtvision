@@ -5,11 +5,6 @@
 .availability-badge.out { color:#fff; background:#ea2230; }
 .availability-badge.probable { color:#0b2316; background:#63c589; }
 .availability-badge.questionable { color:#251e0d; background:#eac45d; }
-.stat-panel .availability-list { list-style:none; padding:0; margin:8px 0 0; }
-.stat-panel .availability-list li + li { margin:0; }
-.availability-list li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding-block:8px; border-bottom:1px solid var(--line); }
-.availability-list small { display:block; color:var(--muted); }
-.reported-status { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:4px 8px; max-width:122px; font-size:12px; text-align:right; }
 
 .player-directory { min-width:0; }
 .player-directory .directory-toggle { display:grid; grid-template-columns:1fr 1fr; height:36px; padding:2px; margin-bottom:16px; border:1px solid #383838; border-radius:24px; }
@@ -49,5 +44,4 @@
  .roster-player button { font-size:12px; }
  .roster-identity small { font-size:11px; }
  .roster-metric { font-size:16px; }
- .reported-status { max-width:96px; }
 }
