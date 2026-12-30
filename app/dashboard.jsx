@@ -588,9 +588,10 @@ function GameWinner({game}) {
    <div className="winner-split" aria-hidden="true">{sides.map(({team,chance})=><span key={team.code} data-favorite={chance>50||undefined} style={{flexBasis:chance+'%'}}/>)}</div>
   </>:<p className="game-winner-note">No pregame estimate for this matchup.</p>}
   {winner&&<p className="game-winner-note">Final winner · {winner.nickname??winner.code}</p>}
-  {estimate?.why?.length>0&&<details className="winner-method">
-   <summary>How it’s estimated</summary><ul>{estimate.why.map(reason=><li key={reason}>{reason}</li>)}</ul>
-  </details>}
+  {estimate?.why?.length>0&&<div className="winner-basis">
+   <h4>Prediction basis</h4>
+   <ul>{estimate.why.map(reason=><li key={reason}>{reason}</li>)}</ul>
+  </div>}
  </section>;
 }
 function PlayersProjection({games,loading}) {

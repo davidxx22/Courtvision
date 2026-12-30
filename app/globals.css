@@ -100,16 +100,17 @@ img { display: block; max-width: 100%; }
 .matchup-winner { padding: 16px; }
 .game-winner { --winner-quiet: #102b47; --winner-favorite: #145681; min-width: 0; display: grid; gap: 9px; }
 .game-winner-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
-.game-winner-heading small, .game-winner-note, .winner-method { color: var(--muted); font-size: 12px; }
+.game-winner-heading small, .game-winner-note { color: var(--muted); font-size: 12px; }
 .winner-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .winner-option { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 6px; min-width: 0; padding: 6px 4px; border-radius: 40px; background: var(--winner-quiet); color: #f3f7ff; font-weight: 600; }
 .winner-option[data-favorite], .winner-split [data-favorite] { background: var(--winner-favorite); }
 .winner-option strong { font-size: clamp(17px, 5vw, 22px); line-height: 1.2; font-variant-numeric: tabular-nums; }
 .winner-split { display: flex; height: 8px; overflow: hidden; border-radius: 8px; }
 .winner-split span { background: var(--winner-quiet); }
-.winner-method summary { width: fit-content; padding: 4px 0; cursor: pointer; }
-.winner-method ul { margin: 6px 0 0; padding-inline-start: 18px; }
-.winner-method li + li { margin-top: 4px; }
+.winner-basis { margin-top: 3px; padding-top: 10px; border-top: 1px solid var(--line); }
+.winner-basis h4 { color: var(--text); font-size: 14px; }
+.winner-basis ul { margin: 6px 0 0; padding-inline-start: 18px; color: var(--secondary); font-size: 13px; }
+.winner-basis li + li { margin-top: 6px; }
 
 .calendar-view, .settings-view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(264px, 320px); gap: 16px; align-items: start; }
 .calendar-panel { --calendar-week-gap: clamp(6px, calc(8vw - 22px), 12px); padding-bottom: var(--calendar-week-gap); }
