@@ -547,12 +547,12 @@ function PlayerStats({game,team}) {
  </section>;
 }
 function TeamStats({game}) {
- const {away,home,h2h}=game.analysis;
+ const {away,home}=game.analysis;
  return <section className="matchup-team-stats" aria-labelledby="team-stats-title"><h2 id="team-stats-title">Team stats</h2><div className="team-stats-grid">{[[game.away,away],[game.home,home]].map(([team,form])=><section className="panel stat-panel" key={team.code}><div className="section-top"><TeamRow team={{...team,score:null}}/><strong className="good">{form.wins}–{form.losses}</strong></div>
   {form.results.length?<><div className="stat-grid"><div><small>Points per game</small><b>{form.scored}</b></div><div><small>Allowed</small><b>{form.allowed}</b></div><div><small>Margin</small><b>{signed(form.differential)}</b></div></div>
   {form.rating&&<p className="help">Estimated per 100 possessions · offense {form.rating.off} · defense {form.rating.def} · {form.rating.games} games</p>}
   {form.results.map(g=><div className="form-row" key={g.id}><span>{fmt(dateKey(g.time),{month:'short',day:'numeric'})} · {g.opponent}</span><b className={g.score>g.allowed?'good':'bad'}>{g.score>g.allowed?'W':'L'} {g.score}–{g.allowed}</b></div>)}</>:<p className="help">Recent final scores are unavailable.</p>}</section>)}</div>
- <section className="panel stat-panel"><h3>Head to head</h3>{h2h.length?h2h.map(g=><div className="form-row" key={g.id}><span>{longDate(dateKey(g.time))}</span><b>{home.code} {g.score}–{g.allowed} {away.code}</b></div>):<p className="help">No verified head-to-head games in the available history.</p>}</section></section>;
+ </section>;
 }
 function MatchSide({team}) {
  return <div className="match-side"><Logo team={team}/><span><b>{Number.isFinite(team.score)?team.score:team.record??'—'}</b><small>{team.nickname}</small></span></div>;
