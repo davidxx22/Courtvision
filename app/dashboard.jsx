@@ -27,7 +27,7 @@ const basePrefs={ready:false,results:true,daily:true};
 const snapshotKey='courtvision:board:';
 const notificationReadKey='courtvision:notifications-read';
 const emptyNotificationRead={before:0,ids:[],dismissed:[]};
-const accuracyPercent=({correct,total})=>Math.round(100*correct/total);
+const projectionRecord=({correct,total})=>correct+'/'+total;
 const indicators={correct:'Correct',incorrect:'Incorrect',pending:'Pending',void:'Excluded'};
 function status(game){
  if(game.status==='scheduled'&&Date.parse(game.time)<Date.now())return 'Awaiting result';
@@ -114,7 +114,7 @@ function DateStrip({dates,date,today,onDay}) {
 }
 function ProjectionAccuracy({record}) {
  return <div className="projection-accuracy">
-  <div className="projection-accuracy-heading"><span>Player projection accuracy</span>{record.total>0&&<strong>{accuracyPercent(record)}%</strong>}</div>
+  <div className="projection-accuracy-heading"><span>Player projection accuracy</span>{record.total>0&&<strong>{projectionRecord(record)}</strong>}</div>
   <small>{record.total?`${record.correct} correct · ${record.incorrect} incorrect`:'No verified player results'}{record.pending>0&&` · ${record.pending} pending`}</small>
  </div>;
 }
@@ -153,7 +153,7 @@ function Calendar({date,today,entries,onDay}) {
     aria-current={key===today?'date':undefined} aria-pressed={key===date}
     onClick={()=>onDay(key)}>
     <span className="day-number">{Number(key.slice(-2))}</span>
-    {record.total>0&&<span aria-hidden="true" className={'day-projection '+(record.correct===record.total?'good':record.correct===0?'bad':'mixed')}>{accuracyPercent(record)}%</span>}
+    {record.total>0&&<span aria-hidden="true" className={'day-projection '+(record.correct===record.total?'good':record.correct===0?'bad':'mixed')}>{projectionRecord(record)}</span>}
    </button>;
   })}</div>
  </section>;
