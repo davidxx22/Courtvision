@@ -8,7 +8,7 @@ import { teamLogoPath } from '../lib/team-assets.mjs';
 import { playerAvailability } from '../lib/player-availability.mjs';
 import { nbaInjuryUrl } from '../lib/official-availability.mjs';
 import { oneXBetNbaUrl, parseEnteredMarkets, validPlayerLine } from '../lib/player-markets.mjs';
-import { screenshotMarketDraft } from '../lib/market-screenshot.mjs';
+import { screenshotMarketReview } from '../lib/market-screenshot.mjs';
 import { useAppRefresh } from './use-app-refresh.js';
 import { useTrackedForecasts } from './use-tracked-forecasts.js';
 import { PlayerLiveProgress } from './player-live-progress.jsx';
@@ -287,7 +287,7 @@ function ReportTime({time,source}) {
  return time?<p className="help">Updated {fmt(dateKey(time),{month:'short',day:'numeric'})} at {tipLabel(time)} PHT · {source??'ESPN'}</p>:null;
 }
 function ScreenshotMarketReview({screenshot,position,onChange,onRemove}){
- const {file,recognized,stat,rows}=screenshot;
+ const {file,recognized,stat,rows,unmatched}=screenshot;
  const [previewUrl,setPreviewUrl]=useState(null);
  useEffect(()=>{
   const url=URL.createObjectURL(file);
@@ -297,7 +297,7 @@ function ScreenshotMarketReview({screenshot,position,onChange,onRemove}){
  const lineCount=rows.split('\n').filter(row=>row.trim()).length;
  const state=!recognized?'Couldn’t read image':lineCount===0?'No lines found':lineCount+' '+(lineCount===1?'line':'lines');
  return <details className="history-disclosure market-screenshot">
-  <summary>Screenshot {position} · {state}</summary>
+  <summary>Screenshot {position} · {state}{unmatched.length>0&&' · Names to check'}</summary>
   <div className="market-screenshot-review">
    <p className="help">{file.name}</p>
    {previewUrl&&<img src={previewUrl} alt={'Imported player markets from screenshot '+position}/>}
@@ -307,6 +307,7 @@ function ScreenshotMarketReview({screenshot,position,onChange,onRemove}){
      <option value="points">Points</option><option value="rebounds">Rebounds</option><option value="assists">Assists</option>
     </select>
    </label>}
+   {unmatched.length>0&&<p className="help">Couldn’t match {unmatched.join(', ')} to this matchup. Check the names against the screenshot and add any missing lines below.</p>}
    <label>Market lines from screenshot {position}
     <textarea value={rows} onChange={event=>onChange({rows:event.target.value})} maxLength={12000} rows={3}
      placeholder="Player Name | rebounds | 8.5 | both" aria-describedby="matchup-markets-format"/>
@@ -371,7 +372,7 @@ function PlayerProjection({game,player,onTrackPlayer,restore}) {
   setScreenshots(previous=>previous.map((item,position)=>{
    if(position!==index)return item;
    if(changes.stat!==undefined){
-    return {...item,stat:changes.stat,rows:screenshotMarketDraft(item.recognized,game.analysis.players.map(p=>p.name),changes.stat)};
+    return {...item,stat:changes.stat,...screenshotMarketReview(item.recognized,game.analysis.players.map(p=>p.name),changes.stat)};
    }
    return {...item,...changes};
   }));
@@ -404,7 +405,7 @@ function PlayerProjection({game,player,onTrackPlayer,restore}) {
   }finally{
    const names=game.analysis.players.map(p=>p.name);
    setScreenshots(files.map((file,index)=>({id:index,file,recognized:recognized[index],stat:'',
-    rows:screenshotMarketDraft(recognized[index],names)})));
+    ...screenshotMarketReview(recognized[index],names)})));
    setReading(false);
   }
  }

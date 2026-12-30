@@ -8,7 +8,7 @@ import { board, sync } from '../lib/board.mjs';
 import { GET as readResults } from '../app/api/results/route.js';
 import { canProjectPlayer, playerAvailability } from '../lib/player-availability.mjs';
 import { parseEnteredMarkets } from '../lib/player-markets.mjs';
-import { screenshotMarketDraft, screenshotMarketRows, screenshotTextLayout } from '../lib/market-screenshot.mjs';
+import { screenshotMarketDraft, screenshotMarketReview, screenshotMarketRows, screenshotTextLayout } from '../lib/market-screenshot.mjs';
 import { readOneXBetMarkets } from '../lib/one-x-bet.mjs';
 import { gameAvailability } from '../lib/official-availability.mjs';
 import { parseReportRows, reportReferences } from '../lib/nba-injury-feed.mjs';
@@ -291,6 +291,20 @@ test('a wrapped line with an unclear price needs the same threshold on the other
   assert.deepEqual(screenshotMarketRows(columns,[name]),[name+' | rebounds | 6.5 | both']);
   assert.deepEqual(screenshotMarketRows([columns[0],columns[1].replace('6.5','8.5')],[name]),[name+' | rebounds | 6.5 | over']);
   assert.deepEqual(screenshotMarketRows(columns[1],[name]),[]);
+});
+
+test('a second scan recovers an extra player and flags unmatched names for review',()=>{
+  const names=['RJ Barrett','Immanuel Quickley','Collin Murray-Boyles'];
+  const screenshot={
+    layout:'Total Rebounds\nRJ Barrett Over 5.5\nRJ Barrett Under 5.5\nColin Murray-Boyles Over 6.5\nColin Murray-Boyles Under 6.5',
+    retry:{layout:'Total Rebounds\nRJ Barrett Over 8.5\nImmanuel Quickley Over 3.5'},
+  };
+  assert.deepEqual(screenshotMarketReview(screenshot,names),{
+    rows:'RJ Barrett | rebounds | 5.5 | both\nImmanuel Quickley | rebounds | 3.5 | over',
+    unmatched:['Colin Murray-Boyles'],
+  });
+  const onlyUnknown={layout:'Unknown Player TO Points 12.5'};
+  assert.deepEqual(screenshotMarketReview(onlyUnknown,names),{rows:'',unmatched:['Unknown Player']});
 });
 
 test('screenshot drafts keep separate stats and their combined ranking uses every reviewed image',()=>{
