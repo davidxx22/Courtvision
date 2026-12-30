@@ -930,8 +930,6 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  }
  const hasTeam=games.filter(g=>g.analysis.team).length;
  const hasPlayer=games.filter(g=>g.analysis.player).length;
- const recent=entries.filter(e=>[e.team,e.player].some(x=>['correct','incorrect'].includes(x?.result)))
-   .sort((a,b)=>Date.parse(b.game.time)-Date.parse(a.game.time)).slice(0,4);
  const nav=[['schedule','Scores'],['calendar','Calendar'],['settings','Settings']];
  const activeSection=view==='results'?'calendar':view;
  const navigate=(target)=>target==='schedule'?chooseSlate():choose(date,target);
@@ -982,7 +980,6 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
    <div className="slate-tools"><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">Official NBA &amp; ESPN Data <BadgeCheck className="glyph source-verified" fill="currentColor" strokeWidth={2}/></a>{!data.previewMode&&<button className="text-button" disabled={busy||offline} onClick={()=>refresh(date,true)}><Glyph name="refresh"/>{busy?'Updating…':'Refresh'}</button>}</div>
   </section><aside className="sidebar">
   <section className="panel source-panel"><h3 className="card-title">Data &amp; forecasts</h3><div><span>Team forecasts</span><b>{hasTeam}/{games.length}</b></div><div><span>Player projections</span><b>{hasPlayer}/{games.length}</b></div><div><span>Last update</span><b>{data.updatedAt?fmt(dateKey(data.updatedAt),{month:'short',day:'numeric'})+' · '+tipLabel(data.updatedAt):'Unavailable'}</b></div></section>
-  {recent.length>0&&<section className="panel selected-results"><h3 className="card-title">Recent results</h3>{recent.map(e=><button className="result-row" key={e.key} onClick={()=>choose(e.date,'schedule',e.key,'prediction',e.date===slateDate())}><span><strong>{e.game.away.code} @ {e.game.home.code}</strong><small>{e.team?'Team '+indicators[e.team.result]:'Team unavailable'} · {e.player?'Player '+indicators[e.player.result]:'Player unavailable'}</small></span><Glyph name="right"/></button>)}</section>}
   </aside></div>
  </>}
  {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,view,game.key,tab)} onOpen={open} onClose={()=>view==='results'?choose(date,'results'):chooseSlate(followSlate?slateDate():date)} backLabel={view==='results'?'Back to date results':'Back to scoreboard'} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}

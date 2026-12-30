@@ -39,7 +39,7 @@ img { display: block; max-width: 100%; }
 .section-label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
 .section-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
-.tracker, .source-panel, .stat-panel, .projection-chart, .calendar-panel, .selected-results { padding: 16px; }
+.tracker, .source-panel, .stat-panel, .projection-chart, .calendar-panel { padding: 16px; }
 .good { color: var(--green); }
 .bad { color: var(--bad); }
 .mixed { color: var(--amber); }
@@ -82,10 +82,6 @@ img { display: block; max-width: 100%; }
 .source-panel .card-title { margin-bottom: 8px; }
 .source-panel > div { display: flex; justify-content: space-between; gap: 8px; padding-block: 8px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .source-panel b { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
-.selected-results p { margin-top: 8px; color: var(--muted); }
-.result-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; }
-.result-row:last-child { border-bottom: 0; }
-.result-row small { display: block; color: var(--muted); }
 
 .calendar-view, .settings-view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(264px, 320px); gap: 16px; align-items: start; }
 .calendar-panel { --calendar-week-gap: clamp(6px, calc(8vw - 22px), 12px); padding-bottom: var(--calendar-week-gap); }
@@ -254,7 +250,7 @@ select, input[type=number] { min-height: 36px; border: 1px solid var(--line); bo
 .install-help button { background: none; border: 0; color: var(--text); padding: 8px 0 0; }
 
 @media (hover: hover) {
-  .desktop-nav button:hover, .icon-button:hover, .text-button:hover, .result-row:hover { color: var(--text); background: var(--raised); }
+  .desktop-nav button:hover, .icon-button:hover, .text-button:hover { color: var(--text); background: var(--raised); }
   .day-cell:not([aria-current=date]):not([aria-pressed=true]):hover .day-number { background: var(--raised); }
   .recap-toggle:hover { background: var(--raised); }
 }
