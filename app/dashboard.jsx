@@ -570,11 +570,9 @@ function GameWinner({game}) {
  const winner=[game.away,game.home].find(side=>side.code===winnerCode(game));
  return <section className="game-winner" aria-label="Game winner">
   <div className="game-winner-heading"><h3>Game winner</h3>{estimate&&<small>Pregame estimate</small>}</div>
-  {sides?<><div className="winner-options">{sides.map(({team,chance})=><div key={team.code} className="winner-option" data-favorite={chance>50||undefined}>
+  {sides?<div className="winner-options">{sides.map(({team,chance})=><div key={team.code} className="winner-option" data-favorite={chance>50||undefined}>
    <span>{team.code}</span><strong>{chance}%</strong>
-  </div>)}</div>
-   <div className="winner-split" aria-hidden="true">{sides.map(({team,chance})=><span key={team.code} data-favorite={chance>50||undefined} style={{flexBasis:chance+'%'}}/>)}</div>
-  </>:<p className="game-winner-note">No pregame estimate for this matchup.</p>}
+  </div>)}</div>:<p className="game-winner-note">No pregame estimate for this matchup.</p>}
   {winner&&<p className="game-winner-note">Final winner · {winner.nickname??winner.code}</p>}
   {estimate?.why?.length>0&&<div className="winner-basis">
    <h4>Prediction basis</h4>

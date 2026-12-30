@@ -103,10 +103,8 @@ img { display: block; max-width: 100%; }
 .game-winner-heading small, .game-winner-note { color: var(--muted); font-size: 12px; }
 .winner-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .winner-option { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 6px; min-width: 0; padding: 6px 4px; border-radius: 40px; background: var(--winner-quiet); color: #f3f7ff; font-weight: 600; }
-.winner-option[data-favorite], .winner-split [data-favorite] { background: var(--winner-favorite); }
+.winner-option[data-favorite] { background: var(--winner-favorite); }
 .winner-option strong { font-size: clamp(17px, 5vw, 22px); line-height: 1.2; font-variant-numeric: tabular-nums; }
-.winner-split { display: flex; height: 8px; overflow: hidden; border-radius: 8px; }
-.winner-split span { background: var(--winner-quiet); }
 .winner-basis { margin-top: 3px; padding-top: 10px; border-top: 1px solid var(--line); }
 .winner-basis h4 { color: var(--text); font-size: 14px; }
 .winner-basis ul { margin: 6px 0 0; padding-inline-start: 18px; color: var(--secondary); font-size: 13px; }
