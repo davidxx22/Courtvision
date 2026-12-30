@@ -81,7 +81,7 @@ img { display: block; max-width: 100%; }
 .text-button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--secondary); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .players-projection { display: grid; gap: 12px; }
 .players-projection ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.players-projection li + li { border-top: 1px solid var(--line); padding-top: 12px; }
+.players-projection li { min-width: 0; padding: 12px; border-radius: 12px; background: var(--raised); box-shadow: 0 4px 14px #0006; }
 .players-projection > p { color: var(--muted); }
 .player-live-progress { display: grid; gap: 7px; }
 .player-projection .player-live-progress { margin-block: 12px; padding: 12px; border-radius: 10px; background: var(--raised); }
@@ -89,10 +89,9 @@ img { display: block; max-width: 100%; }
 .player-live-progress .projection-selection { display: grid; gap: 2px; }
 .player-live-progress .projection-selection strong { font-size: 15px; }
 .player-live-progress .projection-selection span { color: var(--secondary); }
-.player-live-progress .projection-stat-count { font-variant-numeric: tabular-nums; }
 .player-live-progress[data-tone=bad] { --progress-fill: var(--bad); }
 .player-live-progress[data-tone=neutral] { --progress-fill: var(--amber); }
-.projection-stat-count { color: var(--brand-accent); font-size: 20px; font-variant-numeric: tabular-nums; }
+.projection-stat-count { color: var(--brand-accent); font-weight: 400; font-variant-numeric: tabular-nums; }
 .player-live-progress small { color: var(--muted); font-size: 12px; }
 .player-live-progress progress { display: block; appearance: none; width: 100%; height: 8px; overflow: hidden; border: 0; border-radius: 10px; background: #2b2b2b; color: var(--green); }
 .player-live-progress progress::-webkit-progress-bar { border-radius: 10px; background: #2b2b2b; }

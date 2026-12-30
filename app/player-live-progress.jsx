@@ -86,7 +86,7 @@ export function PlayerLiveProgress({game,player,showSelection=false}) {
  const tone=isFinal&&hasCount?(isPush?'neutral':met?'good':'bad'):isLive?(beyond?'bad':met&&stat?.direction==='over'?'good':'neutral'):'neutral';
  const direction=stat?.direction==='under'?'Under':'Over';
  const selection=stat?`${direction} ${stat.line} ${statName}`:`${range.low}–${range.high} ${statName}`;
- let note;
+ let note='';
  if(currentStatus==='canceled')note='Game canceled';
  else if(currentStatus==='postponed')note='Game postponed';
  else if(isFinal){
@@ -97,12 +97,11 @@ export function PlayerLiveProgress({game,player,showSelection=false}) {
  else if(delayed)note='Box score update delayed';
  else if(isLive)note=!hasCount?'Live · Waiting for player stats':isPush?'Live · On the line':
   beyond?'Live · Above the line':met&&stat?.direction==='over'?'Live · Target reached':'Live · ESPN box score';
- else note=stat?.direction==='over'?`Starts at tipoff · ${target} ${statName} to hit`:'Starts at tipoff';
  return <div className="player-live-progress" data-tone={tone}>
   {showSelection&&<div className="projection-selection"><strong>{player.name}</strong><span>{selection}</span></div>}
-  <div><span>{isFinal?'Final stat':'Game progress'}</span><strong className="projection-stat-count" aria-live="polite">{hasCount?`${current} ${statName}`:'—'}</strong></div>
+  <div><span>{isFinal?'Final stat':'Game progress'}</span><span className="projection-stat-count" aria-live="polite">{hasCount?`${current} ${statName}`:'—'}</span></div>
   {hasCount&&<progress value={Math.min(current,target)} max={target} aria-label={`${player.name} · ${selection}`}
-   aria-valuetext={`${current} ${statName}. ${note}`}/>}
-  <small>{note}</small>
+   aria-valuetext={[`${current} ${statName}`,note].filter(Boolean).join('. ')}/>}
+  {note&&<small>{note}</small>}
  </div>;
 }
