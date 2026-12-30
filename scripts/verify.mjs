@@ -267,6 +267,32 @@ test('two-column Over/Under screenshots retain section headings, wrapped numbers
   assert.deepEqual(screenshotMarketRows(points,names),['Giannis Antetokounmpo | points | 26.5 | both']);
 });
 
+test('screenshot import matches the bookmaker spelling of Jakob Poeltl to the roster',()=>{
+  const columns=[
+    'Total Rebounds\nJakob Poltl Over 7.5\n1.55',
+    'Total Rebounds\nJakob Poltl Under 7.5\n2.3',
+  ];
+  assert.deepEqual(screenshotMarketRows(columns,['Jakob Poeltl']),['Jakob Poeltl | rebounds | 7.5 | both']);
+  assert.deepEqual(screenshotMarketRows(columns,['RJ Barrett']),[]);
+  assert.deepEqual(screenshotMarketRows(['Jakob Poltl TO Points 12.5','Jakob Poltl TU Points 12.5'],['Jakob Poeltl']),
+    ['Jakob Poeltl | points | 12.5 | both']);
+});
+
+test('screenshot retry prefers matching over and under thresholds over duplicate OCR candidates',()=>{
+  const name='Collin Murray-Boyles';
+  const columns=[name+' TO Points\n15.5\n1.707',name+' TU Points\n16.5\n1.883'];
+  const retry={columns:[columns[0],columns[1].replace('16.5','15.5')]};
+  assert.equal(screenshotMarketDraft({columns,retry},[name]),name+' | points | 15.5 | both');
+});
+
+test('a wrapped line with an unclear price needs the same threshold on the other side',()=>{
+  const name='Collin Murray-Boyles';
+  const columns=['Total Rebounds\n'+name+' Over 6.5\n1.65','Total Rebounds\n'+name+' Under\n6.5\n21'];
+  assert.deepEqual(screenshotMarketRows(columns,[name]),[name+' | rebounds | 6.5 | both']);
+  assert.deepEqual(screenshotMarketRows([columns[0],columns[1].replace('6.5','8.5')],[name]),[name+' | rebounds | 6.5 | over']);
+  assert.deepEqual(screenshotMarketRows(columns[1],[name]),[]);
+});
+
 test('screenshot drafts keep separate stats and their combined ranking uses every reviewed image',()=>{
   const game=snapshot.days['20261227'].find(g=>g.home.code==='MIA'&&g.away.code==='CHA');
   const games=Object.values(snapshot.days).flat();
