@@ -732,12 +732,14 @@ function NotificationCard({alert,onClear}) {
    onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}>
    <PlayerPhoto id={alert.playerId} name={alert.name}/>
    <span className="inbox-card-content">
-    <strong>{alert.name}</strong>
     <span className="inbox-card-meta">{alert.label} · <time dateTime={new Date(alert.settledAt).toISOString()}>{tipLabel(alert.settledAt)} PHT</time></span>
+    <span className="inbox-card-heading">
+     <strong>{alert.name}</strong>
+     <span className="inbox-verdict" data-verdict={alert.verdict}>{indicators[alert.verdict]}</span>
+    </span>
     {alert.line&&<span className="inbox-prediction">{alert.line}</span>}
     <span className={alert.line?'inbox-actual':'inbox-prediction'}>{alert.actual}</span>
    </span>
-   <span className="inbox-verdict" data-verdict={alert.verdict}>{indicators[alert.verdict]}</span>
   </div>
  </li>;
 }

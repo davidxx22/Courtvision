@@ -174,7 +174,7 @@ html:has(.notifications-open) { overscroll-behavior-x:none; }
 .inbox-cards { list-style:none; margin:0; padding:0 0 12px; }
 .inbox-swipe { --row-gap:12px; position:relative; min-width:0; overflow:hidden; margin-bottom:var(--row-gap); border-radius:16px; }
 .inbox-swipe:last-child { --row-gap:0px; }
-.inbox-card { position:relative; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; padding:12px; border-radius:16px; transform:translateX(calc(-1 * var(--swipe-offset))); transition:transform 220ms var(--ease); user-select:none; }
+.inbox-card { position:relative; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px; padding:12px; border-radius:16px; transform:translateX(calc(-1 * var(--swipe-offset))); transition:transform 220ms var(--ease); user-select:none; }
 .inbox-card[data-dragging] { transition:none; }
 .inbox-clear { position:absolute; inset:0 0 0 auto; display:grid; place-content:center; width:var(--clear-width); padding:0; border:0; border-radius:16px; background:#332223; color:var(--bad); }
 .inbox-clear > span { display:grid; justify-items:center; gap:4px; font-size:12px; font-weight:600; }
@@ -187,11 +187,13 @@ html:has(.notifications-open) { overscroll-behavior-x:none; }
  to { height:0; margin-bottom:0; opacity:0; }
 }
 .inbox-card-content { display:grid; gap:2px; overflow-wrap:anywhere; }
-.inbox-card-content strong { font-size:16px; line-height:1.25; }
+.inbox-card-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+.inbox-card-heading strong { font-size:16px; line-height:1.25; }
 .inbox-card-meta,.inbox-actual { color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+.inbox-card-meta { font-size:11px; }
 .inbox-card-meta time { display:inline-block; }
 .inbox-prediction { color:var(--text); font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
-.inbox-verdict { padding:2px 8px; border-radius:999px; background:#272727; color:var(--secondary); font-size:11px; font-weight:600; white-space:nowrap; }
+.inbox-verdict { flex:none; padding:2px 8px; border-radius:999px; background:#272727; color:var(--secondary); font-size:11px; font-weight:600; white-space:nowrap; }
 .inbox-verdict[data-verdict=correct] { background:#192b21; color:#a7dfbe; }
 .inbox-verdict[data-verdict=incorrect] { background:#332223; color:var(--bad); }
 .inbox-empty { margin-top:8px; }
