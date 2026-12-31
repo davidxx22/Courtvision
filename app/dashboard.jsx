@@ -1,8 +1,8 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, BadgeCheck, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Flag, House, Loader, RefreshCw, Settings as SettingsIcon, UserRound, X } from 'lucide-react';
-import { average, dateKey, dayLabel, nextSlateChange, shift, slateDate, tipLabel, summary, round, signed } from '../lib/shared.mjs';
+import { ArrowUpRight, BadgeCheck, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, House, Loader, RefreshCw, Settings as SettingsIcon, X } from 'lucide-react';
+import { average, dateKey, dayLabel, nextSlateChange, playerPhotoUrl, shift, slateDate, tipLabel, summary, round, signed } from '../lib/shared.mjs';
 import { analyze, hitsStatLine, metrics, rankPlayerMarkets } from '../lib/analysis.mjs';
 import { teamLogoPath, teamColors } from '../lib/team-assets.mjs';
 import { playerAvailability } from '../lib/player-availability.mjs';
@@ -14,7 +14,7 @@ import { PlayerLiveProgress } from './player-live-progress.jsx';
 import './scoreboard.css';
 import './player-stats.css';
 
-const icons={schedule:House,calendar:CalendarDays,notifications:Bell,settings:SettingsIcon,left:ChevronLeft,right:ChevronRight,down:ChevronDown,external:ArrowUpRight,refresh:RefreshCw,team:Flag,player:UserRound,close:X};
+const icons={schedule:House,calendar:CalendarDays,notifications:Bell,settings:SettingsIcon,left:ChevronLeft,right:ChevronRight,down:ChevronDown,external:ArrowUpRight,refresh:RefreshCw,close:X};
 function Glyph({name}){
  const Icon=icons[name];
  return <Icon className="glyph" aria-hidden="true" size={16} strokeWidth={1.5}/>;
@@ -531,9 +531,10 @@ const rosterValue=(player,key)=>key==='games'?player.logs.length:player[key]??pl
 
 function PlayerPhoto({id,name}) {
  const [failed,setFailed]=useState(false);
+ const src=playerPhotoUrl(id);
  const initials=name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
  return <span className="roster-photo" aria-hidden="true">
-  {failed||!/^\d+$/.test(id)?initials:<img src={'https://a.espncdn.com/i/headshots/nba/players/full/'+id+'.png'} alt="" loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>}
+  {failed||!src?initials:<img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>}
  </span>;
 }
 function PlayerIdentity({player,report}) {
@@ -729,7 +730,7 @@ function NotificationCard({alert,onClear}) {
   </button>
   <div className="panel inbox-card" data-dragging={dragOffset!==null||undefined} onPointerDown={start} onPointerMove={move}
    onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}>
-   <span className="inbox-card-icon"><Glyph name={alert.field}/></span>
+   <PlayerPhoto id={alert.playerId} name={alert.name}/>
    <span className="inbox-card-content">
     <strong>{alert.name}</strong>
     <span className="inbox-card-meta">{alert.label} · <time dateTime={new Date(alert.settledAt).toISOString()}>{tipLabel(alert.settledAt)} PHT</time></span>
@@ -840,7 +841,7 @@ function Settings({data,prefs,setPrefs,install,installable,message,setMessage}) 
  }
  return <div className="settings-view"><section className="panel stat-panel"><h2>Notifications</h2>
   <p>{data.pushKey?'Choose which NBA updates this device receives.':'Courtvision checks your saved forecasts while the app is open and when you return.'}</p>
-  {Object.entries(data.pushKey?{ready:'New forecasts',results:'Verified team and player results',daily:'Daily results summary'}:{results:'Team and player result alerts'}).map(([key,label])=><label className="setting-row" key={key}>{label}<input type="checkbox" checked={prefs[key]} onChange={e=>{const next={...prefs,[key]:e.target.checked};setPrefs(next);if(enabled&&data.pushKey)subscription(true,next);}}/></label>)}
+  {Object.entries(data.pushKey?{ready:'New player projections',results:'Player projection results',daily:'Daily player summary'}:{results:'Player projection results'}).map(([key,label])=><label className="setting-row" key={key}>{label}<input type="checkbox" checked={prefs[key]} onChange={e=>{const next={...prefs,[key]:e.target.checked};setPrefs(next);if(enabled&&data.pushKey)subscription(true,next);}}/></label>)}
   {data.pushKey?<button className="primary" onClick={()=>subscription(!enabled)}>{enabled?'Disable push notifications':'Enable push notifications'}</button>:
    <button className="primary" onClick={enableResultAlerts} disabled={permission==='granted'}>{permission==='granted'?'Device alerts allowed':'Enable device alerts'}</button>}
   {message&&<p role="status" className="help">{message}</p>}

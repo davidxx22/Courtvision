@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { playerMarketExpiry } from '../lib/player-markets.mjs';
-import { applyFinals, recordForecast, resultAlert, trackedForecastsKey } from '../lib/tracked-forecasts.mjs';
+import { applyFinals, recordForecast, playerResultAlert, trackedForecastsKey } from '../lib/tracked-forecasts.mjs';
 
 function readTracked(fallback) {
  try {
@@ -15,7 +15,7 @@ function showResultNotifications(alerts) {
  navigator.serviceWorker.getRegistration().then(registration=>{
   if(!registration?.active)return;
   return Promise.allSettled(alerts.map(alert=>registration.showNotification(alert.title,{
-   body:alert.body,tag:alert.id,icon:'/icon-192.png',badge:'/icon-192.png',data:{url:alert.url},
+   body:alert.body,tag:alert.id,icon:alert.icon??'/icon-192.png',badge:'/icon-192.png',data:{url:alert.url},
   })));
  }).catch(()=>{});
 }
@@ -97,10 +97,8 @@ export function useTrackedForecasts(data, prefs) {
      updateTracked(previous=>{
       const next=applyFinals(previous,finals,Date.now());
       for(const key of new Set(finals.map(final=>final.key))){
-       for(const field of ['team','player']){
-        if(previous[key]?.[field]?.result==='pending'&&next[key][field].result!=='pending'){
-         alerts.push(resultAlert(next[key],field));
-        }
+       if(previous[key]?.player?.result==='pending'&&next[key].player.result!=='pending'){
+        alerts.push(playerResultAlert(next[key]));
        }
       }
       return next;
@@ -128,7 +126,9 @@ export function useTrackedForecasts(data, prefs) {
  },[]);
 
  const trackPlayer=(game,player)=>updateTracked(entries=>recordForecast(entries,game,'player',player,Date.now(),true));
- const resultHistory=useMemo(()=>Object.values(tracked).flatMap(entry=>['team','player'].flatMap(field=>
-  entry[field]?.settledAt?[resultAlert(entry,field)]:[])).sort((a,b)=>b.settledAt-a.settledAt),[tracked]);
+ const resultHistory=useMemo(()=>Object.values(tracked)
+  .filter(entry=>entry.player?.settledAt)
+  .map(playerResultAlert)
+  .sort((a,b)=>b.settledAt-a.settledAt),[tracked]);
  return {tracked,trackPlayer,resultHistory};
 }

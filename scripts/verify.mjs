@@ -12,7 +12,7 @@ import { screenshotMarketDraft, screenshotMarketReview, screenshotMarketRows, sc
 import { readOneXBetMarkets } from '../lib/one-x-bet.mjs';
 import { gameAvailability } from '../lib/official-availability.mjs';
 import { parseReportRows, reportReferences } from '../lib/nba-injury-feed.mjs';
-import { applyFinals, recordForecast, resultAlert } from '../lib/tracked-forecasts.mjs';
+import { applyFinals, recordForecast, playerResultAlert } from '../lib/tracked-forecasts.mjs';
 
 test('device forecasts survive refreshes and settle once against the originally tracked line',()=>{
   const ga=snapshot.days['20261225'][0];
@@ -34,10 +34,12 @@ test('device forecasts survive refreshes and settle once against the originally 
   const settled=applyFinals(partial,[{...response,box:[{id:'p1',team:player.team,ast:7}]}],now+20000);
   assert.equal(settled[game.key].player.result,'correct');
   assert.equal(settled[game.key].player.stat.line,6.5);
-  assert.match(resultAlert(settled[game.key],'player').body,/Over 6\.5 assists · Finished with 7 assists/);
-  assert.equal(resultAlert(settled[game.key],'team').settledAt,now+10000);
+  assert.match(playerResultAlert(settled[game.key]).body,/Over 6\.5 assists · Finished with 7 assists/);
+  assert.equal(settled[game.key].team.settledAt,now+10000);
   const legacy={...settled[game.key],player:{...player,stat:undefined,estimates:{pts:{low:18,high:24}},actual:21,result:'correct',settledAt:now+20000}};
-  const legacyAlert=resultAlert(legacy,'player');
+  const legacyAlert=playerResultAlert(legacy);
+  assert.equal(legacyAlert.playerId,player.id);
+  assert.equal(legacyAlert.icon,null);
   assert.equal(legacyAlert.line,'Projected 18–24 points');
   assert.equal(legacyAlert.actual,'Finished with 21 points');
   assert.equal(applyFinals(settled,[response],now+30000),settled);

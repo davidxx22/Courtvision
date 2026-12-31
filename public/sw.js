@@ -40,7 +40,7 @@ self.addEventListener('push',event=>{
  let data={};
  try{data=event.data?.json()??{};}catch{}
  event.waitUntil(self.registration.showNotification(data.title||'Courtvision', {
-  body:data.body||'New NBA results are available.', icon:'/icon-192.png', badge:'/icon-192.png', tag:data.id,
+  body:data.body||'New NBA results are available.', icon:data.icon||'/icon-192.png', badge:'/icon-192.png', tag:data.id,
   data:{url:data.url||'/'}
  }));
 });
