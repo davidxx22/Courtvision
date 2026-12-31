@@ -42,9 +42,10 @@ function TeamRow({team}) {
 }
 function ScoreTeam({team,winner}) {
  const scored=Number.isFinite(team.score);
+ const result=winner===null?'':winner===team.code?' score-winner':' score-loser';
  return <>
-  <span className="score-team"><Logo team={team}/><strong>{team.nickname??team.code}</strong></span>
-  <span className={'score-record'+(scored?' scored':'')+(winner?' score-winner':'')}>
+  <span className={'score-team'+result}><Logo team={team}/><strong>{team.nickname??team.code}</strong></span>
+  <span className={'score-record'+(scored?' scored':'')+result}>
    {scored?team.score:team.record??'—'}
   </span>
  </>;
@@ -63,11 +64,11 @@ function MatchupScore({game,onOpen,missingScore=false}) {
  const colors={'--away-color':teamColors[game.away.code],'--home-color':teamColors[game.home.code]};
  return <Control className="score-open" style={colors} onClick={onOpen}
   aria-label={(game.away.nickname??game.away.code)+' at '+(game.home.nickname??game.home.code)+' · '+label+' · '+details.join(', ')}>
-  <ScoreTeam team={game.away} winner={winner===game.away.code}/>
+  <ScoreTeam team={game.away} winner={winner}/>
   <b className={game.status==='live'?'score-meta live-score':'score-meta'}>
    {clock?<><span>{clock[1]}</span><span>{clock[2]}</span></>:label}
   </b>
-  <ScoreTeam team={game.home} winner={winner===game.home.code}/>
+  <ScoreTeam team={game.home} winner={winner}/>
   {!onOpen&&<span className="recap-chevron"><Glyph name="down"/></span>}
  </Control>;
 }

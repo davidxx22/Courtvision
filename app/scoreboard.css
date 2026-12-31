@@ -104,6 +104,7 @@
  line-height:1;
 }
 .score-record.scored:not(.score-winner) { color:var(--secondary); }
+.score-team.score-loser img,.score-record.score-loser { filter:blur(.5px); opacity:.7; }
 .score-meta { grid-column:3; line-height:1.2; font-size:clamp(10px,3.6cqi,15px); }
 .score-meta.live-score { color:var(--brand-accent); }
 .score-meta span { display:block; }
