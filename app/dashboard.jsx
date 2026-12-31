@@ -101,12 +101,9 @@ function GameStrip({games,active,onOpen}) {
 function DateStrip({dates,date,today,onDay}) {
  const strip=useRef(null);
  useEffect(()=>{
-  const list=strip.current;
-  const chosen=list?.querySelector('[aria-pressed="true"]');
-  if(chosen&&(chosen.offsetLeft<list.scrollLeft||chosen.offsetLeft+chosen.offsetWidth>list.scrollLeft+list.clientWidth)){
-   list.scrollLeft=chosen.offsetLeft-(list.clientWidth-chosen.offsetWidth)/2;
-  }
- },[date]);
+  const list=strip.current, chosen=list?.querySelector('[aria-current="true"]');
+  if(chosen)list.scrollLeft=chosen.offsetLeft-(list.clientWidth-chosen.offsetWidth)/2;
+ },[date,today]);
  return <div className="date-strip" ref={strip} role="group" aria-label="Schedule dates">
   {dates.map(d=>{
    const relative=d===today?'Today':d===shift(today,1)?'Tomorrow':'';
@@ -134,31 +131,69 @@ function Tracker({entries,date}) {
   <ProjectionAccuracy record={summary(filtered,'player')}/>
  </section>;
 }
-function Calendar({date,today,entries,onDay}) {
+function SchedulePicker({date,today,onDay}) {
+ const dialog=useRef(null);
+ const [open,setOpen]=useState(false);
+ return <>
+  <button className="date-calendar icon-button" aria-label="Open schedule calendar" aria-haspopup="dialog"
+   onClick={()=>{setOpen(true);dialog.current.showModal();}}><Glyph name="calendar"/></button>
+  <dialog ref={dialog} className="schedule-picker" aria-label="Choose a game date" onClose={()=>setOpen(false)}
+   onClick={event=>{if(event.target===dialog.current)dialog.current.close();}}>
+   {open&&<div className="schedule-sheet">
+    <button className="schedule-handle" aria-label="Close schedule calendar" onClick={()=>dialog.current.close()}/>
+    <Calendar date={date} today={today} schedule onDay={day=>{dialog.current.close();onDay(day);}}/>
+   </div>}
+  </dialog>
+ </>;
+}
+function Calendar({date,today,entries,onDay,schedule=false}) {
  const [month,setMonth]=useState(date.slice(0,7));
  useEffect(()=>setMonth(date.slice(0,7)),[date]);
+ const [counts,setCounts]=useState({});
+ useEffect(()=>{
+  if(!schedule)return;
+  const controller=new AbortController();
+  setCounts({});
+  fetch('/api/board?month='+month,{signal:controller.signal})
+   .then(response=>response.ok?response.json():{})
+   .then(data=>{if(!controller.signal.aborted)setCounts(data);})
+   .catch(()=>{});
+  return ()=>controller.abort();
+ },[month,schedule]);
  const first=month+'-01';
  const monthStart=new Date(first+'T12:00:00Z');
  const year=monthStart.getUTCFullYear();
  const monthIndex=monthStart.getUTCMonth();
  const days=new Date(Date.UTC(year,monthIndex+1,0)).getUTCDate();
- const offset=(monthStart.getUTCDay()+6)%7;
+ const offset=(monthStart.getUTCDay()+(schedule?0:6))%7;
+ const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+ if(schedule)weekdays.unshift(weekdays.pop());
  const cells=Math.ceil((offset+days)/7)*7;
  const monthMove=(step)=>setMonth(new Date(Date.UTC(year,monthIndex+step,1,12)).toISOString().slice(0,7));
  return <section className="panel calendar-panel">
-  <div className="calendar-head"><h2 aria-live="polite">{fmt(first,{month:'long',year:'numeric'})}</h2><div className="calendar-controls"><button className="icon-button" aria-label="Previous month" onClick={()=>monthMove(-1)}><Glyph name="left"/></button><button className="icon-button" aria-label="Next month" onClick={()=>monthMove(1)}><Glyph name="right"/></button></div></div>
-  <div className="calendar-weekdays">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(word=><div className="weekday" key={word}>{word}</div>)}</div>
+  <div className="calendar-head">
+   {schedule&&<button className="icon-button" aria-label="Previous month" onClick={()=>monthMove(-1)}><Glyph name="left"/></button>}
+   <h2 aria-live="polite">{fmt(first,{month:'long',year:'numeric'})}</h2>
+   <div className="calendar-controls">
+    {!schedule&&<button className="icon-button" aria-label="Previous month" onClick={()=>monthMove(-1)}><Glyph name="left"/></button>}
+    <button className="icon-button" aria-label="Next month" onClick={()=>monthMove(1)}><Glyph name="right"/></button>
+   </div>
+  </div>
+  <div className="calendar-weekdays">{weekdays.map(word=><div className="weekday" key={word}>{word}</div>)}</div>
   <div className="calendar-grid">{Array.from({length:cells},(_,i)=>{
    const key=shift(first,i-offset);
    const cellMonth=key.slice(0,7);
-   const record=summary(entries.filter(entry=>entry.date===key),'player');
+   if(schedule&&cellMonth!==month)return <span key={key} aria-hidden="true"/>;
+   const record=schedule?null:summary(entries.filter(entry=>entry.date===key),'player');
+   const count=counts[key];
    const dayLabel=fmt(key,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
    return <button className={cellMonth===month?'day-cell':'day-cell adjacent-month'} key={key}
-    aria-label={record.total?`${dayLabel}, ${record.correct} of ${record.total} player projections correct`:dayLabel}
+    aria-label={count?dayLabel+', '+count+(count===1?' game':' games'):record?.total?`${dayLabel}, ${record.correct} of ${record.total} player projections correct`:dayLabel}
     aria-current={key===today?'date':undefined} aria-pressed={key===date}
     onClick={()=>onDay(key)}>
     <span className="day-number">{Number(key.slice(-2))}</span>
-    {record.total>0&&<span aria-hidden="true" className={'day-projection '+(record.correct===record.total?'good':record.correct===0?'bad':'mixed')}>{projectionRecord(record)}</span>}
+    {count>0&&<span className="day-games" aria-hidden="true">{count}</span>}
+    {record?.total>0&&<span aria-hidden="true" className={'day-projection '+(record.correct===record.total?'good':record.correct===0?'bad':'mixed')}>{projectionRecord(record)}</span>}
    </button>;
   })}</div>
  </section>;
@@ -572,10 +607,10 @@ function GameWinner({game}) {
   </div>}
  </section>;
 }
-function PlayersProjection({games,loading}) {
+function PlayerProjections({games,loading}) {
  const projections=games.filter(game=>game.analysis.player);
  return <section className="panel players-projection" aria-labelledby="players-projection-title" aria-busy={loading}>
-  <h3 className="card-title" id="players-projection-title">Players Projection</h3>
+  <h3 className="card-title" id="players-projection-title">Player projections</h3>
   {projections.length>0?<ul>{projections.map(game=><li key={game.key}>
    <PlayerLiveProgress game={game} player={game.analysis.player} showSelection/>
   </li>)}</ul>:<p role="status">{loading?'Loading player projections…':'No players selected for this date.'}</p>}
@@ -831,9 +866,9 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   ...savedMatchup.game,analysis:{...analyze(savedMatchup.game,[],{}),team:savedMatchup.team,player:savedMatchup.player},
  }:null);
  const dates=useMemo(()=>{
-  const defaultStart=shift(data.today,-1);
-  const start=date<defaultStart||date>shift(defaultStart,6)?shift(date,-2):defaultStart;
-  return Array.from({length:7},(_,i)=>shift(start,i));
+  const inWeek=date>=shift(data.today,-7)&&date<=shift(data.today,7);
+  const start=shift(inWeek?data.today:date,-7);
+  return Array.from({length:15},(_,i)=>shift(start,i));
  },[date,data.today]);
  const updateAddress=(nextDate,nextView,nextGame,nextTab,follow)=>{
    const params=new URLSearchParams();
@@ -978,15 +1013,15 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  <main className="main">
  {refreshNotice&&<p className="help" role="status">{refreshNotice}</p>}
  {view==='schedule'&&!game&&<>
-  <div className="date-toolbar"><button className="date-calendar icon-button" aria-label="Open results calendar" onClick={()=>choose(date,'calendar')}><Glyph name="calendar"/></button><DateStrip dates={dates} date={date} today={data.today} onDay={chooseSlate}/></div>
+  <div className="date-toolbar"><SchedulePicker date={date} today={data.today} onDay={chooseSlate}/><DateStrip dates={dates} date={date} today={data.today} onDay={chooseSlate}/></div>
   <div className="dashboard-grid"><section aria-labelledby="matchups-heading">
-   <div className="section-top slate-title"><h2 id="matchups-heading">Games <span className="sr-only">on {longDate(date)}</span></h2><a className="standings-link" href="https://www.nba.com/standings" target="_blank" rel="noreferrer">Standings <Glyph name="right"/></a></div>
+   <h2 id="matchups-heading" className="card-title">Games <span className="sr-only">on {longDate(date)}</span></h2>
    {error&&<p className="help" role="status">{error}</p>}
    {games.length>0&&<div className="scoreboard-grid">{games.map(g=><article className="scoreboard-card" key={g.key}><MatchupScore game={g} onOpen={()=>open(g.key)}/></article>)}</div>}
    {!games.length&&!error&&<div className="panel empty">{data.date!==date?'Loading matchups…':data.verified?'No NBA games scheduled.':'The schedule is unavailable for this date.'}</div>}
    <div className="slate-tools"><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">Official NBA &amp; ESPN Data <BadgeCheck className="glyph source-verified" fill="currentColor" strokeWidth={2}/></a>{!data.previewMode&&<button className="text-button" disabled={busy||offline} onClick={()=>refresh(date,true)}><Glyph name="refresh"/>{busy?'Updating…':'Refresh'}</button>}</div>
   </section><aside className="sidebar">
-  <PlayersProjection games={games} loading={data.date!==date&&!error}/>
+  <PlayerProjections games={games} loading={data.date!==date&&!error}/>
   </aside></div>
  </>}
  {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,view,game.key,tab)} onOpen={open} onClose={()=>view==='results'?choose(date,'results'):chooseSlate(followSlate?slateDate():date)} backLabel={view==='results'?'Back to date results':'Back to scoreboard'} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}

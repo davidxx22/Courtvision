@@ -12,10 +12,35 @@
 .date-strip strong { font-size:16px; font-weight:750; }
 .date-strip button[aria-current=date] { color:var(--text); }
 .date-strip button[aria-pressed=true] { color:var(--green); }
-.slate-title { margin:0 0 8px; min-height:30px; }
-.slate-title h2 { color:var(--secondary); font-size:20px; font-weight:750; }
-.standings-link { color:var(--green); display:inline-flex; align-items:center; gap:4px; font-size:16px; font-weight:700; }
-.standings-link:hover { color:var(--green); text-decoration:underline; }
+#matchups-heading { margin-bottom:8px; min-height:30px; }
+.schedule-picker {
+ margin:auto auto 0;
+ padding:0;
+ border:0;
+ width:min(100%,480px);
+ max-width:100%;
+ max-height:90dvh;
+ background:var(--bg);
+ color:var(--text);
+ border-radius:20px 20px 0 0;
+ overscroll-behavior:contain;
+}
+.schedule-picker::backdrop { background:rgb(0 0 0 / .76); }
+.schedule-sheet { padding:0 16px max(32px,env(safe-area-inset-bottom)); }
+.schedule-handle { display:grid; place-items:center; margin:auto; width:72px; height:36px; border:0; background:none; }
+.schedule-handle::before { content:''; width:32px; height:4px; border-radius:4px; background:var(--muted); }
+.schedule-picker .calendar-panel { padding:0; border:0; background:none; }
+.schedule-picker .calendar-head { margin-bottom:20px; }
+.schedule-picker .icon-button { width:40px; height:44px; border:0; background:transparent; }
+.schedule-picker .icon-button .glyph { width:24px; height:24px; stroke-width:2; }
+.schedule-picker .calendar-grid,.schedule-picker .calendar-weekdays { gap:0; }
+.schedule-picker .calendar-weekdays { margin-bottom:8px; }
+.schedule-picker .day-cell { grid-template-rows:26px 16px; row-gap:0; padding:5px 0; border-radius:8px; }
+.schedule-picker .day-cell .day-number { width:auto; aspect-ratio:auto; color:var(--text); background:none; font-weight:600; }
+.schedule-picker .day-games { color:var(--muted); font-size:11px; }
+.schedule-picker .day-cell[aria-pressed=true] { background:var(--green); }
+.schedule-picker .day-cell[aria-pressed=true] > span { color:var(--ink); }
+.schedule-picker .day-cell[aria-current=date]:not([aria-pressed=true]) .day-number { color:var(--brand-accent); }
 .slate-tools { display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:36px; padding-block:4px; }
 .slate-tools a { display:inline-flex; gap:4px; align-items:center; font-size:11px; color:var(--muted); font-weight:650; }
 .slate-tools .source-verified { width:12px; height:12px; }
@@ -122,7 +147,7 @@ html:has(.notifications-open) { overscroll-behavior-x:none; }
 .notifications-open,.notifications-open .app-scroll { overflow-x:clip; overscroll-behavior-x:none; touch-action:pan-y pinch-zoom; }
 .notification-inbox { max-width:640px; margin-inline:auto; padding-top:8px; }
 .inbox-toolbar { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; gap:8px; padding-bottom:8px; border-bottom:1px solid var(--line); }
-.inbox-toolbar h1 { grid-column:2; font-size:24px; text-align:center; }
+.inbox-toolbar h1 { grid-column:2; text-align:center; }
 .inbox-close.icon-button { width:44px; height:44px; border:0; background:transparent; }
 .inbox-toolbar .glyph { width:20px; height:20px; stroke-width:2; }
 .inbox-actions { display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:4px 12px; margin-block:8px 4px; }

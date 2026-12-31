@@ -29,9 +29,7 @@ a { color: var(--secondary); text-decoration: none; }
 a:hover { color: var(--text); }
 :where(a, button, input, select, summary, textarea):focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
 h1, h2, h3, h4, p { margin: 0; }
-h1 { font-size: clamp(28px, 4vw, 36px); font-weight: 600; line-height: 1.15; letter-spacing: -.025em; }
-h2 { font-size: 20px; font-weight: 600; line-height: 1.25; }
-h3 { font-size: 16px; font-weight: 600; line-height: 1.3; }
+h1, h2, h3, .card-title { color: var(--secondary); font-size: 20px; font-weight: 750; line-height: 1.25; }
 h4, b, strong { font-weight: 600; }
 small { font-size: 12px; }
 img { display: block; max-width: 100%; }
@@ -66,7 +64,6 @@ img { display: block; max-width: 100%; }
 .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1fr) 272px; align-items: start; gap: 24px; }
 .dashboard-grid > section { min-width: 0; }
 .sidebar { display: grid; align-content: start; gap: 12px; }
-.card-title { font-size: 18px; font-weight: 600; line-height: 1.25; }
 .tracker .card-title { margin-bottom: 12px; }
 .segmented { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-deep); }
 .segmented button { flex: 1; min-height: 28px; border: 0; border-radius: 4px; background: none; color: var(--muted); padding: 4px 8px; font-size: 12px; font-weight: 500; }
@@ -86,8 +83,9 @@ img { display: block; max-width: 100%; }
 .player-live-progress > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .player-live-progress .projection-selection { display: grid; gap: 2px; }
 .player-live-progress .projection-selection strong { font-size: 15px; }
-.player-live-progress .projection-selection span { color: var(--secondary); }
-.player-live-progress[data-tone=bad] { --progress-fill: var(--bad); }
+.player-live-progress .projection-selection span { color: var(--secondary); font-size: 17px; }
+.player-live-progress[data-tone=bad] { --progress-fill: #ff454d; }
+.player-live-progress[data-tone=bad] .projection-stat-count { color: #ff6269; }
 .player-live-progress[data-tone=neutral] { --progress-fill: var(--amber); }
 .projection-stat-count { color: var(--brand-accent); font-weight: 400; font-variant-numeric: tabular-nums; }
 .player-live-progress small { color: var(--muted); font-size: 12px; }
@@ -125,7 +123,6 @@ img { display: block; max-width: 100%; }
 .day-cell[aria-current=date] .day-number { color: var(--ink); background: var(--brand-accent); font-weight: 700; }
 .day-results { max-width: 880px; }
 .day-results-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.day-results-heading h1 { font-size: clamp(20px, 4vw, 26px); }
 .recap-total { margin-bottom: 16px; padding: 12px; }
 .recap-matchups { display: grid; gap: 8px; }
 .recap-card { border-radius: 16px; background: var(--panel); }
