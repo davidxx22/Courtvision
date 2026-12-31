@@ -44,7 +44,7 @@ function TeamRow({team}) {
 function ScoreTeam({team,winner}) {
  const scored=Number.isFinite(team.score);
  return <>
-  <span className="score-team"><Logo team={team}/><strong>{team.nickname}</strong></span>
+  <span className="score-team"><Logo team={team}/><strong>{team.nickname??team.code}</strong></span>
   <span className={'score-record'+(scored?' scored':'')+(winner?' score-winner':'')}>
    {scored?team.score:team.record??'—'}
   </span>
@@ -54,23 +54,23 @@ function winnerCode(game) {
  if(game.status!=='final'||!Number.isFinite(game.away.score)||!Number.isFinite(game.home.score)||game.away.score===game.home.score) return null;
  return game.away.score>game.home.score?game.away.code:game.home.code;
 }
-function MatchCard({game,onOpen}) {
+function MatchupScore({game,onOpen,missingScore=false}) {
+ const Control=onOpen?'button':'summary';
  const winner=winnerCode(game);
  const state=status(game);
- const label=state==='Scheduled'?tipLabel(game.time):game.status==='live'?game.liveDetail??state:state;
+ const label=missingScore?'Score unavailable':state==='Scheduled'?tipLabel(game.time):game.status==='live'?game.liveDetail??state:state;
  const clock=game.status==='live'&&label.match(/^(.+) (\d{1,2}:\d{2})$/);
- const details=[game.away,game.home].map(team=>team.nickname+' '+(team.score??team.record??''));
+ const details=[game.away,game.home].map(team=>(team.nickname??team.code)+' '+(team.score??team.record??''));
  const colors={'--away-color':teamColors[game.away.code],'--home-color':teamColors[game.home.code]};
- return <article className="scoreboard-card">
-  <button className="score-open" style={colors} onClick={onOpen}
-   aria-label={game.away.nickname+' at '+game.home.nickname+' · '+label+' · '+details.join(', ')}>
-   <ScoreTeam team={game.away} winner={winner===game.away.code}/>
-   <b className={game.status==='live'?'score-meta live-score':'score-meta'}>
-    {clock?<><span>{clock[1]}</span><span>{clock[2]}</span></>:label}
-   </b>
-   <ScoreTeam team={game.home} winner={winner===game.home.code}/>
-  </button>
- </article>;
+ return <Control className="score-open" style={colors} onClick={onOpen}
+  aria-label={(game.away.nickname??game.away.code)+' at '+(game.home.nickname??game.home.code)+' · '+label+' · '+details.join(', ')}>
+  <ScoreTeam team={game.away} winner={winner===game.away.code}/>
+  <b className={game.status==='live'?'score-meta live-score':'score-meta'}>
+   {clock?<><span>{clock[1]}</span><span>{clock[2]}</span></>:label}
+  </b>
+  <ScoreTeam team={game.home} winner={winner===game.home.code}/>
+  {!onOpen&&<span className="recap-chevron"><Glyph name="down"/></span>}
+ </Control>;
 }
 function GameStrip({games,active,onOpen}) {
  const strip=useRef(null);
@@ -175,10 +175,9 @@ function ResultMatchCard({entry,game,onOpen}) {
  const {away,home}=game;
  const {team,player}=entry;
  const hasScore=Number.isFinite(away.score)&&Number.isFinite(home.score);
- const winner=winnerCode(game);
- const gameStatus=status(game);
+
  const hasOutcome=Boolean(team?.actual)||Number.isFinite(player?.actual);
- const statusLabel=!hasScore&&gameStatus==='Awaiting result'&&hasOutcome?'Score unavailable':gameStatus;
+ const missingScore=!hasScore&&status(game)==='Awaiting result'&&hasOutcome;
  const stat=player?.stat;
  const range=player?.estimates?.pts;
  const metric=stat?metrics[stat.metric]?.toLowerCase():range?'points':null;
@@ -187,20 +186,8 @@ function ResultMatchCard({entry,game,onOpen}) {
  const playerPrediction=player?[player.name,line].filter(Boolean).join(' · '):'No projection recorded';
  const actualStat=Number.isFinite(player?.actual)?`${player.actual}${metric?' '+metric:''}`:null;
  const matchupUrl='/?'+new URLSearchParams({date:entry.date,view:'results',game:entry.key});
- return <details className="recap-card" name="daily-matchups">
-  <summary className="recap-toggle" aria-label={`${away.name??away.code} at ${home.name??home.code}, ${hasScore?`${away.score} to ${home.score}, `:''}${statusLabel}`}>
-   <span className="recap-team"><Logo team={away}/><span>{away.nickname??away.code}</span></span>
-   <span className="recap-score">
-    {hasScore?<span className="recap-score-line">
-     <span className={winner===away.code?'recap-winning':undefined}>{away.score}</span>
-     <span>–</span>
-     <span className={winner===home.code?'recap-winning':undefined}>{home.score}</span>
-    </span>:gameStatus==='Scheduled'?<b>{tipLabel(game.time)}</b>:null}
-    <small>{statusLabel}</small>
-   </span>
-   <span className="recap-team"><Logo team={home}/><span>{home.nickname??home.code}</span></span>
-   <span className="recap-chevron"><Glyph name="down"/></span>
-  </summary>
+ return <details className="scoreboard-card recap-card" name="daily-matchups">
+  <MatchupScore game={game} missingScore={missingScore}/>
   <div className="recap-details">
    <RecapResult label="Player projection" prediction={playerPrediction}
     actualLabel="Actual" actual={actualStat} result={player?.result}/>
@@ -996,7 +983,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   <div className="dashboard-grid"><section aria-labelledby="matchups-heading">
    <div className="section-top slate-title"><h2 id="matchups-heading">Games <span className="sr-only">on {longDate(date)}</span></h2><a className="standings-link" href="https://www.nba.com/standings" target="_blank" rel="noreferrer">Standings <Glyph name="right"/></a></div>
    {error&&<p className="help" role="status">{error}</p>}
-   {games.length>0&&<div className="scoreboard-grid">{games.map(g=><MatchCard key={g.key} game={g} onOpen={()=>open(g.key)}/>)}</div>}
+   {games.length>0&&<div className="scoreboard-grid">{games.map(g=><article className="scoreboard-card" key={g.key}><MatchupScore game={g} onOpen={()=>open(g.key)}/></article>)}</div>}
    {!games.length&&!error&&<div className="panel empty">{data.date!==date?'Loading matchups…':data.verified?'No NBA games scheduled.':'The schedule is unavailable for this date.'}</div>}
    <div className="slate-tools"><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">Official NBA &amp; ESPN Data <BadgeCheck className="glyph source-verified" fill="currentColor" strokeWidth={2}/></a>{!data.previewMode&&<button className="text-button" disabled={busy||offline} onClick={()=>refresh(date,true)}><Glyph name="refresh"/>{busy?'Updating…':'Refresh'}</button>}</div>
   </section><aside className="sidebar">

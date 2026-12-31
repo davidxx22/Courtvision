@@ -127,21 +127,13 @@ img { display: block; max-width: 100%; }
 .day-results { max-width: 880px; }
 .day-results-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .day-results-heading h1 { font-size: clamp(20px, 4vw, 26px); }
-.recap-card { min-width: 0; background: var(--panel); border: 1px solid var(--line); }
 .recap-total { margin-bottom: 16px; padding: 12px; }
-.recap-matchups { display: grid; gap: 12px; }
-.recap-card { border-radius: 16px; }
-.recap-card[open] { border-color: #303030; }
-.recap-toggle { display: grid; grid-template-columns: minmax(0, 1fr) minmax(112px, auto) minmax(0, 1fr) 16px; align-items: center; gap: 8px; padding: 12px; border-radius: 15px; cursor: pointer; list-style: none; }
-.recap-toggle::-webkit-details-marker { display: none; }
-.recap-card[open] .recap-toggle { border-end-start-radius: 0; border-end-end-radius: 0; }
-.recap-team, .recap-score { display: grid; justify-items: center; gap: 4px; min-width: 0; text-align: center; }
-.recap-team > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; }
-.recap-team .team-logo img { width: 32px; height: 32px; }
-.recap-score > small { color: var(--muted); }
-.recap-score-line { display: flex; align-items: center; gap: 2px; color: var(--muted); font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; font-weight: 600; }
-.recap-winning { color: var(--text); }
-.recap-chevron { display: grid; place-items: center; color: var(--muted); }
+.recap-matchups { display: grid; gap: 8px; }
+.recap-card { border-radius: 16px; background: var(--panel); }
+.recap-card summary { position: relative; cursor: pointer; list-style: none; }
+.recap-card summary::-webkit-details-marker { display: none; }
+.recap-card[open] summary { border-end-start-radius: 0; border-end-end-radius: 0; }
+.recap-chevron { position: absolute; bottom: 5px; left: calc(50% - 8px); display: grid; color: var(--muted); }
 .recap-card[open] .recap-chevron { transform: rotate(180deg); }
 .recap-details { margin-inline: 12px; border-top: 1px solid var(--line); }
 .recap-result {
@@ -272,7 +264,6 @@ select, input[type=number] { min-height: 36px; border: 1px solid var(--line); bo
 @media (hover: hover) {
   .desktop-nav button:hover, .icon-button:hover, .text-button:hover { color: var(--text); background: var(--raised); }
   .day-cell:not([aria-current=date]):not([aria-pressed=true]):hover .day-number { background: var(--raised); }
-  .recap-toggle:hover { background: var(--raised); }
 }
 @media (prefers-reduced-motion: no-preference) {
   button, a { transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease); }
