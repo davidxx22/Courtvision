@@ -64,10 +64,7 @@ function MatchCard({game,onOpen}) {
   <button className="score-open" style={colors} onClick={onOpen}
    aria-label={game.away.nickname+' at '+game.home.nickname+' · '+label+' · '+details.join(', ')}>
    <ScoreTeam team={game.away} winner={winner===game.away.code}/>
-   <span className="score-meta">
-    <small>NBA</small>
-    <b className={game.status==='live'?'live-score':undefined}>{label}</b>
-   </span>
+   <b className={game.status==='live'?'score-meta live-score':'score-meta'}>{label}</b>
    <ScoreTeam team={game.home} winner={winner===game.home.code}/>
   </button>
  </article>;
