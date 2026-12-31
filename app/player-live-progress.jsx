@@ -98,7 +98,7 @@ export function PlayerLiveProgress({game,player,showSelection=false}) {
  else if(isLive)note=!hasCount?'Live · Waiting for player stats':isPush?'Live · On the line':
   beyond?'Live · Above the line':met&&stat?.direction==='over'?'Live · Target reached':'Live · ESPN box score';
  return <div className="player-live-progress" data-tone={tone}>
-  {showSelection&&<div className="projection-selection"><strong>{player.name}</strong><span>{selection}</span></div>}
+  {showSelection&&<div className="projection-selection"><span>{player.name}</span><strong>{selection}</strong></div>}
   <div><span>{isFinal?'Final stat':'Game progress'}</span><span className="projection-stat-count" aria-live="polite">{hasCount?`${current} ${statName}`:'—'}</span></div>
   {hasCount&&<progress value={Math.min(current,target)} max={target} aria-label={`${player.name} · ${selection}`}
    aria-valuetext={[`${current} ${statName}`,note].filter(Boolean).join('. ')}/>}

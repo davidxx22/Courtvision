@@ -82,8 +82,8 @@ img { display: block; max-width: 100%; }
 .player-projection .player-live-progress { margin-block: 12px; padding: 12px; border-radius: 10px; background: var(--raised); }
 .player-live-progress > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .player-live-progress .projection-selection { display: grid; gap: 2px; }
-.player-live-progress .projection-selection strong { font-size: 15px; }
-.player-live-progress .projection-selection span { color: var(--secondary); font-size: 17px; }
+.player-live-progress .projection-selection strong { color: var(--text); font-size: 17px; font-weight: 700; }
+.player-live-progress .projection-selection span { color: var(--secondary); font-size: 15px; font-weight: 400; }
 .player-live-progress[data-tone=bad] { --progress-fill: #ff454d; }
 .player-live-progress[data-tone=bad] .projection-stat-count { color: #ff6269; }
 .player-live-progress[data-tone=neutral] { --progress-fill: var(--amber); }
