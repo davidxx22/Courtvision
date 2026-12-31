@@ -58,13 +58,16 @@ function MatchCard({game,onOpen}) {
  const winner=winnerCode(game);
  const state=status(game);
  const label=state==='Scheduled'?tipLabel(game.time):game.status==='live'?game.liveDetail??state:state;
+ const clock=game.status==='live'&&label.match(/^(.+) (\d{1,2}:\d{2})$/);
  const details=[game.away,game.home].map(team=>team.nickname+' '+(team.score??team.record??''));
  const colors={'--away-color':teamColors[game.away.code],'--home-color':teamColors[game.home.code]};
  return <article className="scoreboard-card">
   <button className="score-open" style={colors} onClick={onOpen}
    aria-label={game.away.nickname+' at '+game.home.nickname+' · '+label+' · '+details.join(', ')}>
    <ScoreTeam team={game.away} winner={winner===game.away.code}/>
-   <b className={game.status==='live'?'score-meta live-score':'score-meta'}>{label}</b>
+   <b className={game.status==='live'?'score-meta live-score':'score-meta'}>
+    {clock?<><span>{clock[1]}</span><span>{clock[2]}</span></>:label}
+   </b>
    <ScoreTeam team={game.home} winner={winner===game.home.code}/>
   </button>
  </article>;
