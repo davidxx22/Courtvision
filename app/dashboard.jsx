@@ -971,14 +971,13 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   <Loader className="pull-spinner" size={28} strokeWidth={2.5}/>
  </div>
  <div className="sr-only" role="status">{refreshing?'Refreshing Courtvision…':''}</div>
- {!notificationsOpen&&<header className="header"><div className="header-inner"><button className="brand" aria-label="Courtvision scores" onClick={()=>chooseSlate()}><img src="/icon-192.png" alt=""/><span>Courtvision</span></button>
+ {!notificationsOpen&&<header className="header"><div className="header-inner"><button className="brand" aria-label="NBA scores" onClick={()=>chooseSlate()}>NBA</button>
   <nav className="desktop-nav" aria-label="Main navigation">{nav.map(([key,label])=><button key={key} title={label} aria-label={label} aria-current={activeSection===key?'page':undefined} onClick={()=>navigate(key)}><Glyph name={key}/></button>)}</nav>
   <div className="header-actions">{offline&&<span className="offline-label">Offline</span>}<button className="icon-button notification" aria-label={unreadResults?'Notifications, unread results':'Notifications'} onClick={openNotifications}><Glyph name="notifications"/>{unreadResults&&<span className="notification-dot" aria-hidden="true"/>}</button></div>
  </div></header>}
  <main className="main">
  {refreshNotice&&<p className="help" role="status">{refreshNotice}</p>}
  {view==='schedule'&&!game&&<>
-  <section className="scoreboard-head"><h1>NBA</h1></section>
   <div className="date-toolbar"><button className="date-calendar icon-button" aria-label="Open results calendar" onClick={()=>choose(date,'calendar')}><Glyph name="calendar"/></button><DateStrip dates={dates} date={date} today={data.today} onDay={chooseSlate}/></div>
   <div className="dashboard-grid"><section aria-labelledby="matchups-heading">
    <div className="section-top slate-title"><h2 id="matchups-heading">Games <span className="sr-only">on {longDate(date)}</span></h2><a className="standings-link" href="https://www.nba.com/standings" target="_blank" rel="noreferrer">Standings <Glyph name="right"/></a></div>

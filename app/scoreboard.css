@@ -1,9 +1,7 @@
 
 .sr-only { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 
-.scoreboard-head { display:flex; justify-content:space-between; align-items:center; min-height:36px; padding:4px 0; }
-.scoreboard-head h1 { color:var(--green); font-size:24px; font-weight:800; letter-spacing:-.02em; }
-.date-toolbar { display:grid; grid-template-columns:36px minmax(0,1fr); align-items:center; gap:8px; margin-bottom:16px; border-block:1px solid var(--line); }
+.date-toolbar { display:grid; grid-template-columns:36px minmax(0,1fr); align-items:center; gap:8px; margin-bottom:16px; border-bottom:1px solid var(--line); }
 .date-calendar.icon-button { background:transparent; border:0; color:var(--text); }
 .date-strip,.game-strip { position:relative; display:flex; overflow-x:auto; scrollbar-width:none; }
 .date-strip::-webkit-scrollbar,.game-strip::-webkit-scrollbar { display:none; }
@@ -203,8 +201,6 @@ html:has(.notifications-open) { overscroll-behavior-x:none; }
 @media (min-width:761px) {
  .app-shell .header { position:fixed; inset:0 auto 0 0; z-index:5; width:64px; border-bottom:0; border-right:1px solid var(--line); }
  .app-shell .header-inner { display:flex; flex-direction:column; height:100%; min-height:0; width:100%; gap:16px; padding:16px 4px; }
- .app-shell .brand { padding:0; }
- .app-shell .brand span { display:none; }
  .app-shell .desktop-nav { display:grid; gap:8px; }
  .app-shell .desktop-nav button { padding:0; justify-content:center; width:44px; height:44px; }
  .app-shell .header-actions { margin-top:auto; }
@@ -231,14 +227,10 @@ html:has(.notifications-open) { overscroll-behavior-x:none; }
  .pull-refresh[data-refreshing] .pull-spinner { animation:pull-spin 850ms linear infinite; }
  .app-shell .main { min-height:0; padding-block:0 calc(60px + var(--mobile-nav-bottom)); }
  .app-shell .header-inner { min-height:46px; }
- .app-shell .brand { font-size:16px; }
- .app-shell .brand img { width:24px; height:24px; }
  .app-shell.matchup-open .header { display:none; }
  .app-shell .main { padding-inline:16px; }
  .calendar-view,.settings-view { padding-top:12px; }
  .day-results { margin-top:12px; }
- .scoreboard-head { min-height:28px; }
- .scoreboard-head h1 { font-size:16px; }
  .date-toolbar { grid-template-columns:28px minmax(0,1fr); gap:4px; margin-inline:-16px; padding:0 6px; }
  .date-calendar.icon-button { width:28px; }
  .date-strip button { min-width:57px; }
