@@ -101,24 +101,39 @@ function DateStrip({dates,date,today,onDay}) {
  const track=useRef(null);
  useEffect(()=>{
   const list=track.current;
-  const target=list.querySelector(date===today?'[data-tomorrow]':'[aria-pressed="true"]');
-  if(!target)return;
-  const align=()=>{list.scrollLeft=target.offsetLeft;};
-  align();
-  const observer=new ResizeObserver(align);
+  function resetPosition(){
+   const start=list.querySelector('[aria-current="date"]')??list.querySelector('[aria-pressed="true"]');
+   if(start)list.scrollLeft=start.offsetLeft;
+  }
+  function resume(){
+   if(!document.hidden)resetPosition();
+  }
+  resetPosition();
+  const observer=new ResizeObserver(resetPosition);
   observer.observe(list);
-  return ()=>observer.disconnect();
- },[date,today]);
- function dayButton(day){
-  const relative=day===today?'Today':day===shift(today,1)?'Tomorrow':'';
-  return <button key={day} aria-pressed={day===date} aria-current={day===today?'date':undefined}
-   data-tomorrow={relative==='Tomorrow'||undefined} aria-label={longDate(day)+(relative?' · '+relative:'')} onClick={()=>onDay(day)}>
-   <small>{fmt(day,{month:'short',day:'numeric'})}</small><strong>{fmt(day,{weekday:'short'})}</strong>
-  </button>;
- }
- return <div className="date-strip" role="group" aria-label="Schedule dates">
-  {dayButton(today)}
-  <div className="date-track" ref={track}>{dates.filter(day=>day!==today).map(dayButton)}</div>
+  document.addEventListener('visibilitychange',resume);
+  window.addEventListener('pageshow',resume);
+  return ()=>{
+   observer.disconnect();
+   document.removeEventListener('visibilitychange',resume);
+   window.removeEventListener('pageshow',resume);
+  };
+ },[today,dates[0]]);
+ useEffect(()=>{
+  const list=track.current;
+  const selected=list.querySelector('[aria-pressed="true"]');
+  if(selected&&(selected.offsetLeft<list.scrollLeft||selected.offsetLeft+selected.offsetWidth>list.scrollLeft+list.clientWidth)){
+   list.scrollLeft=selected.offsetLeft;
+  }
+ },[date]);
+ return <div className="date-strip" ref={track} role="group" aria-label="Schedule dates">
+  {dates.map(day=>{
+   const relative=day===today?'Today':day===shift(today,1)?'Tomorrow':'';
+   return <button key={day} aria-pressed={day===date} aria-current={day===today?'date':undefined}
+    aria-label={longDate(day)+(relative?' · '+relative:'')} onClick={()=>onDay(day)}>
+    <small>{fmt(day,{month:'short',day:'numeric'})}</small><strong>{fmt(day,{weekday:'short'})}</strong>
+   </button>;
+  })}
  </div>;
 }
 function ProjectionAccuracy({record}) {
