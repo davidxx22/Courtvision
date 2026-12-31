@@ -98,19 +98,27 @@ function GameStrip({games,active,onOpen}) {
  </nav>;
 }
 function DateStrip({dates,date,today,onDay}) {
- const strip=useRef(null);
+ const track=useRef(null);
  useEffect(()=>{
-  const list=strip.current, chosen=list?.querySelector('[aria-current="true"]');
-  if(chosen)list.scrollLeft=chosen.offsetLeft-(list.clientWidth-chosen.offsetWidth)/2;
+  const list=track.current;
+  const target=list.querySelector(date===today?'[data-tomorrow]':'[aria-pressed="true"]');
+  if(!target)return;
+  const align=()=>{list.scrollLeft=target.offsetLeft;};
+  align();
+  const observer=new ResizeObserver(align);
+  observer.observe(list);
+  return ()=>observer.disconnect();
  },[date,today]);
- return <div className="date-strip" ref={strip} role="group" aria-label="Schedule dates">
-  {dates.map(d=>{
-   const relative=d===today?'Today':d===shift(today,1)?'Tomorrow':'';
-   return <button key={d} aria-pressed={d===date} aria-current={d===today?'date':undefined}
-    aria-label={longDate(d)+(relative?' · '+relative:'')} onClick={()=>onDay(d)}>
-    <small>{fmt(d,{month:'short',day:'numeric'})}</small><strong>{fmt(d,{weekday:'short'})}</strong>
-   </button>;
-  })}
+ function dayButton(day){
+  const relative=day===today?'Today':day===shift(today,1)?'Tomorrow':'';
+  return <button key={day} aria-pressed={day===date} aria-current={day===today?'date':undefined}
+   data-tomorrow={relative==='Tomorrow'||undefined} aria-label={longDate(day)+(relative?' · '+relative:'')} onClick={()=>onDay(day)}>
+   <small>{fmt(day,{month:'short',day:'numeric'})}</small><strong>{fmt(day,{weekday:'short'})}</strong>
+  </button>;
+ }
+ return <div className="date-strip" role="group" aria-label="Schedule dates">
+  {dayButton(today)}
+  <div className="date-track" ref={track}>{dates.filter(day=>day!==today).map(dayButton)}</div>
  </div>;
 }
 function ProjectionAccuracy({record}) {
