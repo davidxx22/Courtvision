@@ -139,7 +139,7 @@ function DateStrip({dates,date,today,onDay}) {
 }
 function ProjectionAccuracy({record}) {
  return <div className="projection-accuracy">
-  <div className="projection-accuracy-heading"><span>Player projection accuracy</span>{record.total>0&&<strong>{projectionRecord(record)}</strong>}</div>
+  <div className="projection-accuracy-heading"><span>Player projection accuracy</span>{record.total>0&&<strong className={record.pending===0?'good':undefined}>{projectionRecord(record)}</strong>}</div>
   <small>{record.total?`${record.correct} correct · ${record.incorrect} incorrect`:'No verified player results'}{record.pending>0&&` · ${record.pending} pending`}</small>
  </div>;
 }
@@ -216,7 +216,7 @@ function Calendar({date,today,entries,onDay,schedule=false}) {
     onClick={()=>onDay(key)}>
     <span className="day-number">{Number(key.slice(-2))}</span>
     {count>0&&<span className="day-games" aria-hidden="true">{count}</span>}
-    {record?.total>0&&<span aria-hidden="true" className={'day-projection '+(record.correct===record.total?'good':record.correct===0?'bad':'mixed')}>{projectionRecord(record)}</span>}
+    {record?.total>0&&<span aria-hidden="true" className={record.pending===0?'day-projection good':'day-projection'}>{projectionRecord(record)}</span>}
    </button>;
   })}</div>
  </section>;
