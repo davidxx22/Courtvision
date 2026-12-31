@@ -26,7 +26,6 @@ const pageViews=['calendar','results','notifications','settings'];
 const basePrefs={ready:false,results:true,daily:true};
 const snapshotKey='courtvision:board:';
 const notificationReadKey='courtvision:notifications-read';
-const emptyNotificationRead={before:0,ids:[],dismissed:[]};
 const projectionRecord=({correct,total})=>correct+'/'+total;
 const indicators={correct:'Correct',incorrect:'Incorrect',pending:'Pending',void:'Excluded'};
 function status(game){
@@ -642,13 +641,10 @@ function Detail({game,games,activeTab,onTab,onOpen,onClose,backLabel,onTrackPlay
  {game.lockedAt&&<p className="forecast-recorded">Forecast recorded {tipLabel(game.lockedAt)} PHT on {fmt(dateKey(game.lockedAt),{month:'short',day:'numeric'})}</p>}
  </section>;
 }
-function readNotificationState(fallback=emptyNotificationRead) {
+function readDismissedNotifications(fallback=[]) {
  try {
   const stored=JSON.parse(localStorage.getItem(notificationReadKey));
-  if(Number.isFinite(stored))return {...emptyNotificationRead,before:stored};
-  if(Number.isFinite(stored?.before)&&Array.isArray(stored.ids)){
-   return {before:stored.before,ids:stored.ids,dismissed:Array.isArray(stored.dismissed)?stored.dismissed:[]};
-  }
+  if(Array.isArray(stored?.dismissed))return stored.dismissed;
  }catch{}
  return fallback;
 }
@@ -656,7 +652,7 @@ function readNotificationState(fallback=emptyNotificationRead) {
 const inboxClearWidth=76;
 const inboxDismissDuration=240;
 
-function NotificationCard({alert,unread,onClear}) {
+function NotificationCard({alert,onClear}) {
  const row=useRef(null);
  const gesture=useRef(null);
  const frame=useRef(null);
@@ -716,12 +712,11 @@ function NotificationCard({alert,unread,onClear}) {
     <span className={alert.line?'inbox-actual':'inbox-prediction'}>{alert.actual}</span>
    </span>
    <span className="inbox-verdict" data-verdict={alert.verdict}>{indicators[alert.verdict]}</span>
-   {unread&&<><span className="inbox-unread-dot" aria-hidden="true"/><span className="sr-only">Unread</span></>}
   </div>
  </li>;
 }
 
-function Notifications({alerts,unread,onMarkAll,onClear,onClearAll,onClose}) {
+function Notifications({alerts,onClear,onClearAll,onClose}) {
  const confirmation=useRef(null);
  const confirmationTitle=useRef(null);
  const today=dateKey();
@@ -744,7 +739,6 @@ function Notifications({alerts,unread,onMarkAll,onClear,onClearAll,onClose}) {
    <button className="icon-button inbox-close" aria-label="Close notifications" onClick={onClose}><Glyph name="close"/></button>
   </header>
   {alerts.length>0&&<div className="inbox-actions">
-   {unread.size>0&&<button className="text-button inbox-mark-read" onClick={onMarkAll}>Mark all as read</button>}
    <button className="text-button inbox-clear-all" aria-haspopup="dialog" onClick={confirmClearAll}><Glyph name="close"/>Clear all</button>
   </div>}
   {[...groups].map(([date,items])=><details className="inbox-group" key={date} open>
@@ -757,7 +751,7 @@ function Notifications({alerts,unread,onMarkAll,onClear,onClearAll,onClose}) {
     <span className="inbox-count" aria-hidden="true">{items.length}</span>
     <span className="sr-only">{items.length===1?'1 notification':`${items.length} notifications`}</span>
    </summary>
-   <ul className="inbox-cards">{items.map(alert=><NotificationCard key={alert.id} alert={alert} unread={unread.has(alert.id)}
+   <ul className="inbox-cards">{items.map(alert=><NotificationCard key={alert.id} alert={alert}
     onClear={()=>onClear(alert.id)}/>)}</ul>
   </details>)}
   {groups.size===0&&<p className="panel empty inbox-empty" role="status">No notifications</p>}
@@ -836,12 +830,9 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  const [offline,setOffline]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [prefs,setPrefs]=useState(basePrefs),[prompt,setPrompt]=useState(null),[notice,setNotice]=useState(''),[installHelp,setInstallHelp]=useState(false);
  const {tracked,trackPlayer,resultHistory}=useTrackedForecasts(data,prefs);
- const [notificationRead,setNotificationRead]=useState(emptyNotificationRead);
- const readIds=new Set(notificationRead.ids);
- const dismissedIds=new Set(notificationRead.dismissed);
+ const [dismissed,setDismissed]=useState([]);
+ const dismissedIds=new Set(dismissed);
  const alerts=resultHistory.filter(alert=>!dismissedIds.has(alert.id));
- const unread=new Set(alerts.filter(alert=>alert.settledAt>notificationRead.before&&!readIds.has(alert.id)).map(alert=>alert.id));
- const unreadResults=unread.size>0;
  const requestId=useRef(0);
  const contentScroll=useRef(null);
  const notificationReturn=useRef(null);
@@ -940,7 +931,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
    return ()=>{window.removeEventListener('online',online);window.removeEventListener('offline',disconnected);window.removeEventListener('beforeinstallprompt',capture);};
  },[initial]);
  useEffect(()=>{
-   const read=()=>setNotificationRead(readNotificationState());
+   const read=()=>setDismissed(readDismissedNotifications());
    const onStorage=(event)=>{if(event.key===notificationReadKey||event.key===null)read();};
    read();
    window.addEventListener('storage',onStorage);
@@ -987,12 +978,12 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   if(previous)choose(...previous);
   else chooseSlate(followSlate?slateDate():date);
  }
- function updateNotifications(field,ids){
+ function dismissNotifications(ids){
   const commit=()=>{
-   const previous=readNotificationState(notificationRead);
-   const next={...previous,[field]:[...new Set([...previous[field],...ids])]};
-   try{localStorage.setItem(notificationReadKey,JSON.stringify(next));}catch{}
-   setNotificationRead(next);
+   const previous=readDismissedNotifications(dismissed);
+   const next=[...new Set([...previous,...ids])];
+   try{localStorage.setItem(notificationReadKey,JSON.stringify({dismissed:next}));}catch{}
+   setDismissed(next);
   };
   if(navigator.locks)navigator.locks.request(notificationReadKey,commit).catch(commit);
   else commit();
@@ -1008,7 +999,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  <div className="sr-only" role="status">{refreshing?'Refreshing Courtvision…':''}</div>
  {!notificationsOpen&&<header className="header"><div className="header-inner"><button className="brand" aria-label="NBA scores" onClick={()=>chooseSlate()}>NBA</button>
   <nav className="desktop-nav" aria-label="Main navigation">{nav.map(([key,label])=><button key={key} title={label} aria-label={label} aria-current={activeSection===key?'page':undefined} onClick={()=>navigate(key)}><Glyph name={key}/></button>)}</nav>
-  <div className="header-actions">{offline&&<span className="offline-label">Offline</span>}<button className="icon-button notification" aria-label={unreadResults?'Notifications, unread results':'Notifications'} onClick={openNotifications}><Glyph name="notifications"/>{unreadResults&&<span className="notification-dot" aria-hidden="true"/>}</button></div>
+  <div className="header-actions">{offline&&<span className="offline-label">Offline</span>}<button className="icon-button notification" aria-label="Notifications" onClick={openNotifications}><Glyph name="notifications"/></button></div>
  </div></header>}
  <main className="main">
  {refreshNotice&&<p className="help" role="status">{refreshNotice}</p>}
@@ -1027,8 +1018,8 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,view,game.key,tab)} onOpen={open} onClose={()=>view==='results'?choose(date,'results'):chooseSlate(followSlate?slateDate():date)} backLabel={view==='results'?'Back to date results':'Back to scoreboard'} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}
  {view==='calendar'&&<><h1 className="sr-only">Results calendar</h1><div className="calendar-view"><Calendar date={date} today={data.today} entries={entries} onDay={d=>choose(d,'results',null,'prediction',false)}/><Tracker entries={entries} date={date}/></div></>}
  {view==='results'&&<DayResults key={date} date={date} entries={entries} games={games} tracked={tracked} hidden={matchupOpen} onBack={()=>choose(date,'calendar')} onOpen={open}/>}
- {notificationsOpen&&<Notifications alerts={alerts} unread={unread} onClose={closeNotifications} onMarkAll={()=>updateNotifications('ids',unread)}
-  onClear={id=>updateNotifications('dismissed',[id])} onClearAll={()=>updateNotifications('dismissed',alerts.map(alert=>alert.id))}/>}
+ {notificationsOpen&&<Notifications alerts={alerts} onClose={closeNotifications}
+  onClear={id=>dismissNotifications([id])} onClearAll={()=>dismissNotifications(alerts.map(alert=>alert.id))}/>}
  {view==='settings'&&<><h1 className="sr-only">Settings</h1><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice}/></>}
  {installHelp&&<div className="panel install-help"><h3>Install from your browser</h3><p>On iPhone or iPad, open this site in Safari and use Share → Add to Home Screen. In supported desktop and Android browsers, look for Install in the address bar or browser menu.</p><button onClick={()=>setInstallHelp(false)}>Close</button></div>}
  </main>
