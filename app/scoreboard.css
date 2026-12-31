@@ -23,23 +23,70 @@
 .slate-tools .source-verified { width:12px; height:12px; }
 .slate-tools .source-verified path:last-child { stroke:var(--bg); }
 
-.match-grid.scoreboard-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--line); }
-.scoreboard-card { min-width:0; background:var(--bg); }
-.score-open { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; align-items:start; width:100%; min-height:100%; padding:8px 10px; border:0; background:var(--bg); text-align:left; }
+.scoreboard-grid {
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ gap:8px;
+}
+.scoreboard-card { min-width:0; container-type:inline-size; }
+.score-open {
+ display:grid;
+ grid-template-columns:23% 16% 22% 16% 23%;
+ grid-template-rows:40px auto;
+ align-items:center;
+ justify-items:center;
+ width:100%;
+ padding:10px 4px 8px;
+ border:0;
+ border-radius:16px;
+ background:linear-gradient(105deg,
+  color-mix(in srgb,var(--away-color,#676c70) 27%,#161617),
+  #1a1a1c 50%,
+  color-mix(in srgb,var(--home-color,#676c70) 27%,#161617));
+ text-align:center;
+ font-variant-numeric:tabular-nums;
+}
 .score-open:focus-visible { outline-offset:-2px; }
-.score-teams { display:grid; gap:8px; }
-.score-team { display:flex; align-items:center; gap:6px; min-width:0; min-height:36px; }
-.score-team .team-logo { width:34px; height:34px; }
-.score-team .team-logo img { width:30px; height:30px; }
-.score-team-name { min-width:0; }
-.score-team-name strong,.score-record { display:block; }
-.score-team-name strong { color:var(--green); font-size:12px; font-weight:500; line-height:1.15; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.score-record { color:var(--text); font-size:21px; letter-spacing:-.03em; font-weight:500; line-height:1.1; white-space:nowrap; font-variant-numeric:tabular-nums; }
-.score-team.scored .score-record { font-weight:750; }
-.score-team.scored:not(.score-winner) .score-record { color:var(--secondary); }
-.score-meta { display:grid; justify-items:end; text-align:right; color:var(--muted); font-size:12px; gap:2px; white-space:nowrap; font-variant-numeric:tabular-nums; }
-.score-meta b { color:var(--text); font-size:16px; line-height:1.1; font-weight:750; }
-.score-meta b.live-score { color:var(--green); }
+.score-team {
+ grid-row:1 / 3;
+ display:grid;
+ grid-template-rows:40px auto;
+ justify-items:center;
+ align-items:center;
+ align-self:start;
+ width:100%;
+ min-width:0;
+}
+.score-team ~ .score-team { grid-column:5; }
+.score-team .team-logo img { width:34px; height:34px; }
+.score-team strong {
+ color:var(--secondary);
+ font-size:clamp(9px,3.1cqi,13px);
+ overflow-wrap:anywhere;
+ font-weight:500;
+ line-height:1.25;
+}
+.score-record {
+ grid-row:1;
+ color:var(--text);
+ font-size:clamp(13px,4.6cqi,20px);
+ font-weight:600;
+ white-space:nowrap;
+}
+.score-record.scored {
+ font-size:clamp(22px,8.2cqi,36px);
+ letter-spacing:-.04em;
+ font-weight:750;
+ line-height:1;
+}
+.score-record.scored:not(.score-winner) { color:var(--secondary); }
+.score-meta { grid-row:1; display:grid; gap:3px; line-height:1.2; }
+.score-meta small { color:var(--muted); font-size:10px; font-weight:600; }
+.score-meta b { font-size:clamp(10px,3.6cqi,15px); }
+.score-meta b.live-score { color:var(--brand-accent); }
+@media (min-width:1100px) {
+ .scoreboard-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+}
 
 .match-navigation { display:grid; grid-template-columns:36px minmax(0,1fr); align-items:center; gap:4px; padding:4px 0; }
 .match-navigation .back-button { display:grid; place-items:center; width:36px; height:36px; border:1px solid #2b2b2b; border-radius:50%; background:#141414; padding:0; color:var(--text); }
@@ -143,7 +190,8 @@ html:has(.notifications-open) { overscroll-behavior-x:none; }
 }
 
 @media (hover:hover) {
- .date-strip button:hover,.game-strip button:hover,.score-open:hover { background:var(--raised); }
+ .date-strip button:hover,.game-strip button:hover { background:var(--raised); }
+ .score-open:hover { box-shadow:inset 0 0 0 1px #ffffff30; }
  .app-shell .notification:hover::before { background:var(--raised); }
  .inbox-close.icon-button:hover { background:transparent; }
  .inbox-mark-read:hover,.inbox-clear-all:hover,.inbox-clear:hover { text-decoration:underline; }
@@ -162,9 +210,6 @@ html:has(.notifications-open) { overscroll-behavior-x:none; }
  .app-shell .header-actions { margin-top:auto; }
  .app-shell .main { margin-left:max(64px,calc((100% - 1256px) / 2)); width:min(calc(100% - 64px),1320px); }
  .app-shell.notifications-open .main { margin-inline:auto; width:min(100%,704px); }
-}
-@media (max-width:1050px) and (min-width:761px) {
- .match-grid.scoreboard-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (max-width:760px) {
  .app-shell {
@@ -197,12 +242,6 @@ html:has(.notifications-open) { overscroll-behavior-x:none; }
  .date-toolbar { grid-template-columns:28px minmax(0,1fr); gap:4px; margin-inline:-16px; padding:0 6px; }
  .date-calendar.icon-button { width:28px; }
  .date-strip button { min-width:57px; }
- .match-grid.scoreboard-grid { grid-template-columns:none; grid-template-rows:repeat(var(--mobile-game-rows),minmax(96px,auto)); grid-auto-columns:minmax(218px,61%); grid-auto-flow:column; overflow-x:auto; scrollbar-width:none; overscroll-behavior-inline:contain; border-radius:8px; }
- .scoreboard-grid::-webkit-scrollbar { display:none; }
- .score-open { padding:6px 10px; }
- .score-team .team-logo { width:36px; height:36px; }
- .score-team .team-logo img { width:32px; height:32px; }
- .score-record { font-size:20px; }
  .app-shell .mobile-nav { position:absolute; inset:auto 0 var(--mobile-nav-bottom); width:min(232px,calc(100% - 32px)); margin-inline:auto; padding:4px; background:#171717ed; border:1px solid #303030; border-radius:26px; }
  .app-shell .mobile-nav button { display:grid; place-items:center; min-height:44px; border-radius:22px; color:var(--secondary); border:0; }
  .app-shell .mobile-nav button[aria-current] { color:var(--text); background:#252525; }

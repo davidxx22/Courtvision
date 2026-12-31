@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, BadgeCheck, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Flag, House, Loader, RefreshCw, Settings as SettingsIcon, UserRound, X } from 'lucide-react';
 import { average, dateKey, dayLabel, nextSlateChange, shift, slateDate, tipLabel, summary, round, signed } from '../lib/shared.mjs';
 import { analyze, hitsStatLine, metrics, rankPlayerMarkets } from '../lib/analysis.mjs';
-import { teamLogoPath } from '../lib/team-assets.mjs';
+import { teamLogoPath, teamColors } from '../lib/team-assets.mjs';
 import { playerAvailability } from '../lib/player-availability.mjs';
 import { oneXBetNbaUrl, parseEnteredMarkets, validPlayerLine } from '../lib/player-markets.mjs';
 import { screenshotMarketReview } from '../lib/market-screenshot.mjs';
@@ -41,12 +41,14 @@ function Logo({team,small=false}) {
 function TeamRow({team}) {
  return <div className="team-row"><Logo team={team}/><div><strong>{team.nickname}</strong><small>{team.code}{team.record?' · '+team.record:''}</small></div>{team.score!==null&&Number.isFinite(team.score)&&<span className="team-score">{team.score}</span>}</div>;
 }
-function ScoreTeam({team,winner=false}) {
- const hasScore=Number.isFinite(team.score);
- return <span className={'score-team'+(hasScore?' scored':'')+(winner?' score-winner':'')}>
-  <Logo team={team}/>
-  <span className="score-team-name"><span className="score-record">{hasScore?team.score:team.record??'—'}</span><strong>{team.nickname}</strong></span>
- </span>;
+function ScoreTeam({team,winner}) {
+ const scored=Number.isFinite(team.score);
+ return <>
+  <span className="score-team"><Logo team={team}/><strong>{team.nickname}</strong></span>
+  <span className={'score-record'+(scored?' scored':'')+(winner?' score-winner':'')}>
+   {scored?team.score:team.record??'—'}
+  </span>
+ </>;
 }
 function winnerCode(game) {
  if(game.status!=='final'||!Number.isFinite(game.away.score)||!Number.isFinite(game.home.score)||game.away.score===game.home.score) return null;
@@ -54,16 +56,19 @@ function winnerCode(game) {
 }
 function MatchCard({game,onOpen}) {
  const winner=winnerCode(game);
- const accessibleDetails=Number.isFinite(game.away.score)&&Number.isFinite(game.home.score)
-  ? [status(game),game.away.nickname+' '+game.away.score,game.home.nickname+' '+game.home.score]
-  : [tipLabel(game.time)+' PHT',status(game),...[game.away,game.home].filter(t=>t.record).map(t=>t.nickname+' '+t.record)];
- return <article className="match-card scoreboard-card">
-  <button className="score-open" onClick={onOpen} aria-label={'View '+game.away.nickname+' at '+game.home.nickname+' matchup. '+accessibleDetails.join(', ')}>
-   <span className="score-teams"><ScoreTeam team={game.away} winner={winner===game.away.code}/><ScoreTeam team={game.home} winner={winner===game.home.code}/></span>
+ const state=status(game);
+ const label=state==='Scheduled'?tipLabel(game.time):game.status==='live'?game.liveDetail??state:state;
+ const details=[game.away,game.home].map(team=>team.nickname+' '+(team.score??team.record??''));
+ const colors={'--away-color':teamColors[game.away.code],'--home-color':teamColors[game.home.code]};
+ return <article className="scoreboard-card">
+  <button className="score-open" style={colors} onClick={onOpen}
+   aria-label={game.away.nickname+' at '+game.home.nickname+' · '+label+' · '+details.join(', ')}>
+   <ScoreTeam team={game.away} winner={winner===game.away.code}/>
    <span className="score-meta">
-    <b className={game.status==='live'?'live-score':undefined}>{game.status==='scheduled'?tipLabel(game.time):status(game)}</b>
-    {(game.status==='scheduled'&&status(game)==='Awaiting result')&&<span>Awaiting result</span>}
+    <small>NBA</small>
+    <b className={game.status==='live'?'live-score':undefined}>{label}</b>
    </span>
+   <ScoreTeam team={game.home} winner={winner===game.home.code}/>
   </button>
  </article>;
 }
@@ -991,7 +996,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   <div className="dashboard-grid"><section aria-labelledby="matchups-heading">
    <div className="section-top slate-title"><h2 id="matchups-heading">Games <span className="sr-only">on {longDate(date)}</span></h2><a className="standings-link" href="https://www.nba.com/standings" target="_blank" rel="noreferrer">Standings <Glyph name="right"/></a></div>
    {error&&<p className="help" role="status">{error}</p>}
-   {games.length>0&&<div className="match-grid scoreboard-grid" style={{'--mobile-game-rows':Math.min(4,Math.ceil(games.length/2))}}>{games.map(g=><MatchCard key={g.key} game={g} onOpen={()=>open(g.key)}/>)}</div>}
+   {games.length>0&&<div className="scoreboard-grid">{games.map(g=><MatchCard key={g.key} game={g} onOpen={()=>open(g.key)}/>)}</div>}
    {!games.length&&!error&&<div className="panel empty">{data.date!==date?'Loading matchups…':data.verified?'No NBA games scheduled.':'The schedule is unavailable for this date.'}</div>}
    <div className="slate-tools"><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">Official NBA &amp; ESPN Data <BadgeCheck className="glyph source-verified" fill="currentColor" strokeWidth={2}/></a>{!data.previewMode&&<button className="text-button" disabled={busy||offline} onClick={()=>refresh(date,true)}><Glyph name="refresh"/>{busy?'Updating…':'Refresh'}</button>}</div>
   </section><aside className="sidebar">
