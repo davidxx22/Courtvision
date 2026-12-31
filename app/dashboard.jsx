@@ -650,6 +650,7 @@ function readDismissedNotifications(fallback=[]) {
 }
 
 const inboxClearWidth=76;
+const inboxClearOffset=inboxClearWidth+8;
 const inboxDismissDuration=240;
 
 function NotificationCard({alert,onClear}) {
@@ -682,7 +683,7 @@ function NotificationCard({alert,onClear}) {
    if(Math.abs(dx)<=8)return;
    active.swiping=true;
   }
-  active.offset=Math.min(inboxClearWidth,Math.max(0,dx));
+  active.offset=Math.min(inboxClearOffset,Math.max(0,dx));
   if(frame.current===null)frame.current=requestAnimationFrame(()=>{
    frame.current=null;
    setDragOffset(active.offset);
@@ -694,10 +695,10 @@ function NotificationCard({alert,onClear}) {
   gesture.current=null;
   if(frame.current!==null){cancelAnimationFrame(frame.current);frame.current=null;}
   setDragOffset(null);
-  if(event.type==='pointerup'&&active.swiping&&active.x-event.clientX>=inboxClearWidth)clear();
+  if(event.type==='pointerup'&&active.swiping&&active.x-event.clientX>=inboxClearOffset)clear();
  }
  return <li className="inbox-swipe" ref={row} data-dismissing={Boolean(dismissHeight)||undefined}
-  style={{'--clear-width':inboxClearWidth+'px','--swipe-offset':(dragOffset??0)+'px',
+  style={{'--clear-width':inboxClearWidth+'px','--clear-offset':inboxClearOffset+'px','--swipe-offset':(dragOffset??0)+'px',
    '--dismiss-height':dismissHeight+'px','--dismiss-duration':inboxDismissDuration+'ms'}}>
   <button className="inbox-clear" aria-label={'Clear notification for '+alert.name} onClick={clear} disabled={Boolean(dismissHeight)}>
    <span><Glyph name="close"/>Clear</span>
