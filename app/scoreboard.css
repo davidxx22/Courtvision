@@ -69,8 +69,8 @@
 .score-record {
  grid-column:2;
  color:var(--text);
- font-size:clamp(13px,4.6cqi,20px);
- font-weight:600;
+ font-size:clamp(15px,5.2cqi,23px);
+ font-weight:500;
  white-space:nowrap;
 }
 .score-record:last-child { grid-column:4; }
