@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { playerMarketExpiry } from '../lib/player-markets.mjs';
-import { applyFinals, recordForecast, playerResultAlert, trackedForecastsKey } from '../lib/tracked-forecasts.mjs';
+import { applyFinals, watchGame, recordForecast, gameResultAlert, playerResultAlert, trackedForecastsKey } from '../lib/tracked-forecasts.mjs';
 
 function readTracked(fallback) {
  try {
@@ -20,13 +20,16 @@ function showResultNotifications(alerts) {
  }).catch(()=>{});
 }
 
-export function backgroundPlayerEntries(tracked) {
+export function backgroundResultEntries(tracked) {
  const now=Date.now();
  return Object.values(tracked).flatMap(entry=>{
   const time=entry.game?.time;
-  if(entry.player?.result!=='pending'||Date.parse(time)<now-18*3600000||Date.parse(time)>now+40*3600000)return [];
+  const playerPending=entry.player?.result==='pending';
+  if((!entry.gamePending&&!playerPending)||Date.parse(time)<now-18*3600000||Date.parse(time)>now+40*3600000)return [];
+  const watch={key:entry.key,time,gameResult:Boolean(entry.gamePending)};
+  if(!playerPending)return [watch];
   const {id,name,team,stat,estimates}=entry.player;
-  return [{key:entry.key,time,player:{id,name,team,stat,estimates}}];
+  return [{...watch,player:{id,name,team,stat,estimates}}];
  });
 }
 
@@ -68,6 +71,7 @@ export function useTrackedForecasts(data, prefs, backgroundToken) {
    let next=entries;
    for(const game of data.games){
     const {team,player}=game.analysis;
+    if(Date.parse(game.time)>=now-18*3600000&&Date.parse(game.time)<=now+40*3600000)next=watchGame(next,game);
     if(!archive.get(game.key)?.team)next=recordForecast(next,game,'team',team,now);
     if(!archive.get(game.key)?.player&&player?.market&&now<playerMarketExpiry(player.market,game)){
      next=recordForecast(next,game,'player',player,now);
@@ -86,7 +90,7 @@ export function useTrackedForecasts(data, prefs, backgroundToken) {
    const now=Date.now();
    for(const entry of Object.values(readTracked(latest.current))){
     const playerPending=entry.player?.result==='pending';
-    if(!(now>=Date.parse(entry.game.time))||(!playerPending&&entry.team?.result!=='pending'))continue;
+    if(!(now>=Date.parse(entry.game.time))||(!entry.gamePending&&!playerPending&&entry.team?.result!=='pending'))continue;
     if(!dates.has(entry.date))dates.set(entry.date,new URLSearchParams({date:entry.date}));
     const params=dates.get(entry.date);
     params.append('game',entry.key);
@@ -108,6 +112,7 @@ export function useTrackedForecasts(data, prefs, backgroundToken) {
      updateTracked(previous=>{
       const next=applyFinals(previous,finals,Date.now());
       for(const key of new Set(finals.map(final=>final.key))){
+       if(previous[key]?.gamePending&&next[key].gameSettledAt)alerts.push(gameResultAlert(next[key]));
        if(previous[key]?.player?.result==='pending'&&next[key].player.result!=='pending'){
         alerts.push(playerResultAlert(next[key]));
        }
@@ -138,7 +143,7 @@ export function useTrackedForecasts(data, prefs, backgroundToken) {
 
  useEffect(()=>{
   if(!backgroundEnabled||!('serviceWorker' in navigator))return;
-  const entries=backgroundPlayerEntries(tracked);
+  const entries=backgroundResultEntries(tracked);
   if(!entries.length)return;
   const request=new AbortController();
   let retry;
@@ -167,8 +172,10 @@ export function useTrackedForecasts(data, prefs, backgroundToken) {
 
  const trackPlayer=(game,player)=>updateTracked(entries=>recordForecast(entries,game,'player',player,Date.now(),true));
  const resultHistory=useMemo(()=>Object.values(tracked)
-  .filter(entry=>entry.player?.settledAt)
-  .map(playerResultAlert)
+  .flatMap(entry=>[
+   entry.gameSettledAt&&gameResultAlert(entry),
+   entry.player?.settledAt&&playerResultAlert(entry),
+  ].filter(Boolean))
   .sort((a,b)=>b.settledAt-a.settledAt),[tracked]);
  return {tracked,trackPlayer,resultHistory};
 }

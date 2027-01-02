@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import webpush from 'web-push';
-import { backgroundDeviceToken, authorizeBackgroundPush } from '../lib/background-push.mjs';
+import { backgroundEntries, backgroundDeviceToken, authorizeBackgroundPush } from '../lib/background-push.mjs';
 import { sendFinishedProjections } from '../workflows/player-results.js';
 import snapshot from '../lib/snapshot.json' with {type:'json'};
 import savedPreview from '../lib/saved-preview.json' with {type:'json'};
@@ -16,7 +16,7 @@ import { screenshotMarketDraft, screenshotMarketReview, screenshotMarketRows, sc
 import { readOneXBetMarkets } from '../lib/one-x-bet.mjs';
 import { gameAvailability } from '../lib/official-availability.mjs';
 import { parseReportRows, reportReferences } from '../lib/nba-injury-feed.mjs';
-import { applyFinals, recordForecast, playerResultAlert } from '../lib/tracked-forecasts.mjs';
+import { applyFinals, watchGame, gameResultAlert, recordForecast, playerResultAlert } from '../lib/tracked-forecasts.mjs';
 
 test('device forecasts survive refreshes and settle once against the originally tracked line',()=>{
   const ga=snapshot.days['20261225'][0];
@@ -32,7 +32,10 @@ test('device forecasts survive refreshes and settle once against the originally 
   assert.equal(recordForecast(reloaded,game,'player',updated,now+1000,true),reloaded);
   const final={...game,status:'final',away:{...game.away,score:99},home:{...game.home,score:101}};
   const response={key:game.key,game:final,box:null};
-  const partial=applyFinals(reloaded,[response],now+10000);
+  const watched=watchGame(reloaded,game);
+  const partial=applyFinals(watched,[response],now+10000);
+  assert.equal(partial[game.key].gameSettledAt,now+10000);
+  assert.equal(gameResultAlert(partial[game.key]).body,game.away.nickname+' lose to '+game.home.nickname+' (99 - 101)');
   assert.equal(partial[game.key].team.result,'correct');
   assert.equal(partial[game.key].player.result,'pending');
   const settled=applyFinals(partial,[{...response,box:[{id:'p1',team:player.team,ast:7}]}],now+20000);
@@ -46,7 +49,14 @@ test('device forecasts survive refreshes and settle once against the originally 
   assert.equal(legacyAlert.icon,null);
   assert.equal(legacyAlert.line,'Projected 18–24 points');
   assert.equal(legacyAlert.actual,'Finished with 21 points');
+  const reverse={...final,away:{nickname:'Celtics',score:121},home:{nickname:'Jazz',score:107}};
+  assert.equal(gameResultAlert({...legacy,game:reverse}).body,'Jazz lose to Celtics (107 - 121)');
+  assert.equal(gameResultAlert({...legacy,game:{...reverse,status:'canceled'}}),null);
   assert.equal(applyFinals(settled,[response],now+30000),settled);
+  const gameOnly=applyFinals(watchGame({},game),[response],now+10000);
+  assert.equal(gameResultAlert(gameOnly[game.key]).id,game.key+':game');
+  assert.equal(applyFinals(gameOnly,[response],now+30000),gameOnly);
+  assert.equal(watchGame({},final)[game.key],undefined);
 });
 
 test('the results endpoint returns a final score and a validated box for a tracked matchup',async()=>{
@@ -135,7 +145,9 @@ test('background result alerts authenticate a device and send only a verified fi
   const messages=[];
   webpush.sendNotification=async (recipient,payload)=>messages.push({recipient,...JSON.parse(payload)});
   const date='2026-12-28',key='PHI-LAC-'+date;
-  const entry={key,date,player:{id:'123',name:'Sample Player',team:'LAC',result:'pending',stat:{metric:'ast',line:6.5,direction:'over'}}};
+  const time='2026-12-28T02:00:00Z';
+  const gameOnly=backgroundEntries([{key,time,gameResult:true}],Date.parse(time)).get(date).get(key);
+  const entry={key,date,gameResult:true,player:{id:'123',name:'Sample Player',team:'LAC',result:'pending',stat:{metric:'ast',line:6.5,direction:'over'}}};
   let final=false;
   const fitt=content=>new Response("window['__espnfitt__']="+JSON.stringify({page:{content}})+'</script>');
   globalThis.fetch=async url=>String(url).includes('/scoreboard/')
@@ -151,8 +163,15 @@ test('background result alerts authenticate a device and send only a verified fi
     assert.deepEqual(await sendFinishedProjections(date,subscription,[entry]),{finished:[],unsubscribed:false});
     assert.equal(messages.length,0);
     final=true;
-    assert.deepEqual(await sendFinishedProjections(date,subscription,[entry]),{finished:[key],unsubscribed:false});
+    assert.deepEqual(await sendFinishedProjections(date,subscription,[gameOnly]),{finished:[key+':game'],unsubscribed:false});
     assert.equal(messages.length,1);
+    assert.equal(messages[0].title,'Final score');
+    assert.equal(messages[0].body,'PHI lose to LAC (5 - 8)');
+    assert.equal(messages[0].id,key+':game');
+    messages.length=0;
+    assert.deepEqual(await sendFinishedProjections(date,subscription,[entry]),{finished:[key+':game',key],unsubscribed:false});
+    assert.equal(messages.length,2);
+    messages.shift();
     assert.equal(messages[0].title,'Player Projection - Correct');
     assert.equal(messages[0].id,key+':player');
     assert.equal(messages[0].body,'Sample Player - Over 6.5 assists\nFinished with 7 assists');

@@ -10,7 +10,7 @@ import { oneXBetNbaUrl, parseEnteredMarkets, validPlayerLine } from '../lib/play
 import { screenshotMarketReview } from '../lib/market-screenshot.mjs';
 import { useAppRefresh } from './use-app-refresh.js';
 import { useLiveGames, withLiveScore } from './use-live-games.js';
-import { backgroundPlayerEntries, useTrackedForecasts } from './use-tracked-forecasts.js';
+import { backgroundResultEntries, useTrackedForecasts } from './use-tracked-forecasts.js';
 import { PlayerLiveProgress } from './player-live-progress.jsx';
 import './scoreboard.css';
 import './player-stats.css';
@@ -741,15 +741,17 @@ function NotificationCard({alert,onClear}) {
   </button>
   <div className="panel inbox-card" data-dragging={dragOffset!==null||undefined} onPointerDown={start} onPointerMove={move}
    onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}>
-   <PlayerPhoto id={alert.playerId} name={alert.name}/>
+   {alert.winner?<Logo team={alert.winner}/>:<PlayerPhoto id={alert.playerId} name={alert.name}/>}
    <span className="inbox-card-content">
     <span className="inbox-card-meta">{alert.label} · <time dateTime={new Date(alert.settledAt).toISOString()}>{tipLabel(alert.settledAt)} PHT</time></span>
-    <span className="inbox-card-heading">
-     <strong>{alert.name}</strong>
-     <span className="inbox-verdict" data-verdict={alert.verdict}>{indicators[alert.verdict]}</span>
-    </span>
-    {alert.line&&<span className="inbox-prediction">{alert.line}</span>}
-    <span className={alert.line?'inbox-actual':'inbox-prediction'}>{alert.actual}</span>
+    {alert.winner?<strong className="inbox-game-result">{alert.body}</strong>:<>
+     <span className="inbox-card-heading">
+      <strong>{alert.name}</strong>
+      <span className="inbox-verdict" data-verdict={alert.verdict}>{indicators[alert.verdict]}</span>
+     </span>
+     {alert.line&&<span className="inbox-prediction">{alert.line}</span>}
+     <span className={alert.line?'inbox-actual':'inbox-prediction'}>{alert.actual}</span>
+    </>}
    </span>
   </div>
  </li>;
@@ -843,7 +845,7 @@ function Settings({data,prefs,setPrefs,install,installable,message,setMessage,ba
     sub??=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
     if(data.backgroundPush){
      const res=await fetch('/api/background-push',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({subscription:sub.toJSON(),code:setupCode,token:backgroundToken,entries:backgroundPlayerEntries(tracked)})});
+      body:JSON.stringify({subscription:sub.toJSON(),code:setupCode,token:backgroundToken,entries:backgroundResultEntries(tracked)})});
      const result=await res.json();
      if(!res.ok)throw new Error(result.error??'Could not enable background alerts.');
      onBackgroundToken(result.token);
@@ -868,11 +870,11 @@ function Settings({data,prefs,setPrefs,install,installable,message,setMessage,ba
   }catch(e){setMessage(e.message);}
  }
  return <div className="settings-view"><section className="panel stat-panel"><h2>Notifications</h2>
-  <p>{data.backgroundPush?'Get player projection results even when Courtvision is closed.':data.pushKey?'Choose which NBA updates this device receives.':'Courtvision checks your saved forecasts while the app is open and when you return.'}</p>
+  <p>{data.backgroundPush?'Get final scores and player projection results even when Courtvision is closed.':data.pushKey?'Choose which NBA updates this device receives.':'Courtvision checks your saved forecasts while the app is open and when you return.'}</p>
   {data.backgroundPush&&!enabled&&!backgroundToken&&<label className="setting-row">Notification setup code
    <input type="password" autoComplete="off" value={setupCode} onChange={event=>setSetupCode(event.target.value)}/>
   </label>}
-  {!data.backgroundPush&&Object.entries(data.pushKey?{ready:'New player projections',results:'Player projection results',daily:'Daily player summary'}:{results:'Player projection results'}).map(([key,label])=><label className="setting-row" key={key}>{label}<input type="checkbox" checked={prefs[key]} onChange={e=>{const next={...prefs,[key]:e.target.checked};setPrefs(next);if(enabled&&data.pushKey)subscription(true,next);}}/></label>)}
+  {!data.backgroundPush&&Object.entries(data.pushKey?{ready:'New player projections',results:'Final scores and player projection results',daily:'Daily player summary'}:{results:'Final scores and player projection results'}).map(([key,label])=><label className="setting-row" key={key}>{label}<input type="checkbox" checked={prefs[key]} onChange={e=>{const next={...prefs,[key]:e.target.checked};setPrefs(next);if(enabled&&data.pushKey)subscription(true,next);}}/></label>)}
   {data.pushKey?<button className="primary" disabled={data.backgroundPush&&!enabled&&!backgroundToken&&!setupCode} onClick={()=>subscription(!enabled)}>{enabled?'Disable push notifications':'Enable push notifications'}</button>:
    <button className="primary" onClick={enableResultAlerts} disabled={permission==='granted'}>{permission==='granted'?'Device alerts allowed':'Enable device alerts'}</button>}
   {message&&<p role="status" className="help">{message}</p>}
@@ -899,6 +901,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   const merged=new Map(data.entries.map(entry=>[entry.key,entry]));
   for(const entry of Object.values(tracked)){
    const archived=merged.get(entry.key);
+   if(!archived&&!entry.player&&!entry.team)continue;
    merged.set(entry.key,{...archived,...entry});
   }
   return [...merged.values()];

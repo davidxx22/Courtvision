@@ -15,7 +15,7 @@ export async function POST(request) {
  const token=backgroundDeviceToken(subscription);
  if(body.entries===undefined)return Response.json({token});
  const dates=backgroundEntries(body.entries);
- if(!dates)return Response.json({error:'Invalid player projections.'},{status:400});
+ if(!dates)return Response.json({error:'Invalid result alerts.'},{status:400});
  try{
   await Promise.all([...dates].map(async ([date,entries])=>{
    const hook='player-results:'+token+':'+date;
