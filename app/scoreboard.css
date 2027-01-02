@@ -113,6 +113,7 @@
 .score-value.score-winner { color:var(--text); }
 .score-team.score-loser img,.score-value.score-loser { filter:blur(.5px); opacity:.7; }
 .score-meta { grid-column:3; line-height:1.2; font-size:clamp(10px,3.6cqi,15px); }
+.score-meta.scheduled-tipoff { font-size:clamp(14px,5cqi,22px); font-weight:750; white-space:nowrap; }
 .score-period {
  position:absolute;
  inset:7px 0 auto;

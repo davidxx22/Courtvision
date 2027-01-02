@@ -59,9 +59,10 @@ function MatchupScore({game,onOpen,missingScore=false}) {
  const Control=onOpen?'button':'summary';
  const winner=winnerCode(game);
  const state=status(game);
+ const scheduled=!missingScore&&state==='Scheduled';
  const live=!missingScore&&game.status==='live';
  const [period,clock]=live?parseLiveDetail(game.liveDetail):[];
- const label=missingScore?'Score unavailable':live?['Live',period,clock].filter(Boolean).join(' '):state==='Scheduled'?tipLabel(game.time):state;
+ const label=missingScore?'Score unavailable':live?['Live',period,clock].filter(Boolean).join(' '):scheduled?tipLabel(game.time):state;
  const details=[game.away,game.home].map(team=>{
   const score=Number.isFinite(team.score)?' '+team.score:'';
   return (team.nickname??team.code)+score+(team.record?' · '+team.record:'');
@@ -70,7 +71,7 @@ function MatchupScore({game,onOpen,missingScore=false}) {
  return <Control className="score-open" data-live={live||undefined} style={colors} onClick={onOpen}
   aria-label={(game.away.nickname??game.away.code)+' at '+(game.home.nickname??game.home.code)+' · '+label+' · '+details.join(', ')}>
   <ScoreTeam team={game.away} winner={winner} side="away"/>
-  <b className="score-meta">
+  <b className={scheduled?'score-meta scheduled-tipoff':'score-meta'}>
    {clock&&<span className="score-period">{period}</span>}
    {live?(clock??period):label}
   </b>
