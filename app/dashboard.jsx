@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, BadgeCheck, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, House, Loader, RefreshCw, Settings as SettingsIcon, X } from 'lucide-react';
-import { average, dateKey, dayLabel, nextSlateChange, playerPhotoUrl, shift, slateDate, tipLabel, summary, round, signed } from '../lib/shared.mjs';
+import { average, dateKey, dayLabel, nextSlateChange, parseLiveDetail, playerPhotoUrl, shift, slateDate, tipLabel, summary, round, signed } from '../lib/shared.mjs';
 import { analyze, hitsStatLine, metrics, rankPlayerMarkets } from '../lib/analysis.mjs';
 import { teamLogoPath, teamColors } from '../lib/team-assets.mjs';
 import { playerAvailability } from '../lib/player-availability.mjs';
@@ -58,15 +58,16 @@ function MatchupScore({game,onOpen,missingScore=false}) {
  const Control=onOpen?'button':'summary';
  const winner=winnerCode(game);
  const state=status(game);
- const label=missingScore?'Score unavailable':state==='Scheduled'?tipLabel(game.time):game.status==='live'?game.liveDetail??state:state;
- const clock=game.status==='live'&&label.match(/^(.+) (\d{1,2}:\d{2})$/);
+ const live=!missingScore&&game.status==='live';
+ const [period,clock]=live?parseLiveDetail(game.liveDetail):[];
+ const label=missingScore?'Score unavailable':live?['Live',period,clock].filter(Boolean).join(' '):state==='Scheduled'?tipLabel(game.time):state;
  const details=[game.away,game.home].map(team=>(team.nickname??team.code)+' '+(team.score??team.record??''));
  const colors={'--away-color':teamColors[game.away.code],'--home-color':teamColors[game.home.code]};
  return <Control className="score-open" style={colors} onClick={onOpen}
   aria-label={(game.away.nickname??game.away.code)+' at '+(game.home.nickname??game.home.code)+' · '+label+' · '+details.join(', ')}>
   <ScoreTeam team={game.away} winner={winner}/>
-  <b className={game.status==='live'?'score-meta live-score':'score-meta'}>
-   {clock?<><span>{clock[1]}</span><span>{clock[2]}</span></>:label}
+  <b className={live?'score-meta live-score':'score-meta'}>
+   {live?<><span className="live-label">Live</span>{period&&<span>{period}</span>}{clock&&<span>{clock}</span>}</>:label}
   </b>
   <ScoreTeam team={game.home} winner={winner}/>
   {!onOpen&&<span className="recap-chevron"><Glyph name="down"/></span>}

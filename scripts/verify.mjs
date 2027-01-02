@@ -4,6 +4,7 @@ import snapshot from '../lib/snapshot.json' with {type:'json'};
 import savedPreview from '../lib/saved-preview.json' with {type:'json'};
 import { dateKey, matchupKey, nextSlateChange, slateDate, tipLabel, summary } from '../lib/shared.mjs';
 import { analyze, hitsStatLine, rankPlayerMarkets, settle, summarizeAdvanced } from '../lib/analysis.mjs';
+import { parseNbaSchedule, parseScoreboard } from '../lib/sources.mjs';
 import { board, sync } from '../lib/board.mjs';
 import { GET as readResults } from '../app/api/results/route.js';
 import { canProjectPlayer, playerAvailability } from '../lib/player-availability.mjs';
@@ -115,6 +116,20 @@ test('live player box scores are opt-in and cannot settle a projection before th
     if(preview===undefined)delete process.env.COURTVISION_SAVED_PREVIEW;
     else process.env.COURTVISION_SAVED_PREVIEW=preview;
   }
+});
+
+test('live scoreboard details preserve period and clock in display order',()=>{
+  const game={id:'live-game',date:'2026-12-26T01:00:00Z',
+    competitors:[{abbrev:'BOS',isHome:true,score:40},{abbrev:'MIA',isHome:false,score:35}]};
+  const statuses=[{detail:'10:27 - 1st'},{detail:'2nd - 7:03'},{detail:'4th - 0.6'},
+    {detail:'End of 3rd'},{description:'Halftime'},{shortDetail:'0:18 - 2OT'},{detail:'In progress'}];
+  const evts=statuses.map(status=>({...game,status:{state:'in',...status}}));
+  const page="window['__espnfitt__']="+JSON.stringify({page:{content:{scoreboard:{evts}}}})+'</script>';
+  assert.deepEqual(parseScoreboard(page).map(result=>result.liveDetail),
+    ['1st 10:27','2nd 7:03','4th 0.6','End of 3rd','Halftime','2OT 0:18',undefined]);
+  const nbaGame={gameId:'nba-game',gameDateTimeUTC:game.date,gameStatus:2,gameStatusText:'Q3 5:45',
+    homeTeam:{teamTricode:'BOS'},awayTeam:{teamTricode:'MIA'}};
+  assert.equal(parseNbaSchedule({leagueSchedule:{gameDates:[{games:[nbaGame]}]}})[0].liveDetail,'3rd 5:45');
 });
 
 test('NBA Christmas games appear as December 26 in Manila',()=>{
