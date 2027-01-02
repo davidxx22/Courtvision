@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, BadgeCheck, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, House, Loader, RefreshCw, Settings as SettingsIcon, X } from 'lucide-react';
 import { average, dateKey, dayLabel, nextSlateChange, parseLiveDetail, playerPhotoUrl, shift, slateDate, tipLabel, summary, round, signed } from '../lib/shared.mjs';
 import { analyze, hitsStatLine, metrics, rankPlayerMarkets } from '../lib/analysis.mjs';
@@ -9,6 +9,7 @@ import { playerAvailability } from '../lib/player-availability.mjs';
 import { oneXBetNbaUrl, parseEnteredMarkets, validPlayerLine } from '../lib/player-markets.mjs';
 import { screenshotMarketReview } from '../lib/market-screenshot.mjs';
 import { useAppRefresh } from './use-app-refresh.js';
+import { useLiveGames, withLiveScore } from './use-live-games.js';
 import { useTrackedForecasts } from './use-tracked-forecasts.js';
 import { PlayerLiveProgress } from './player-live-progress.jsx';
 import './scoreboard.css';
@@ -372,7 +373,7 @@ function ScreenshotMarketReview({screenshot,position,onChange,onRemove}){
   </div>
  </details>;
 }
-function PlayerProjection({game,player,onTrackPlayer,restore}) {
+function PlayerProjection({game,player,onTrackPlayer,restore,update,offline}) {
  const storageKey='courtvision:markets:'+game.key;
  const [input,setInput]=useState('');
  const [error,setError]=useState('');
@@ -467,7 +468,7 @@ function PlayerProjection({game,player,onTrackPlayer,restore}) {
  }
  return <section className="panel stat-panel player-projection">
   <div className="section-label">Player projection</div>
-  {player?<PlayerForecast game={game} player={player}/>:<><h2>Projection unavailable</h2><p className="help">{explanation}</p></>}
+  {player?<PlayerForecast game={game} player={player} update={update} offline={offline}/>:<><h2>Projection unavailable</h2><p className="help">{explanation}</p></>}
   {canRestore&&<div className="history-disclosure">
    <p>{restorePlayer.name} · {direction==='over'?'Over':'Under'} {restoreStat.line} {metrics[metric].toLowerCase()}</p>
    <button className="primary" onClick={()=>onTrackPlayer(game,{...restorePlayer,stat:restoreStat,restored:true,result:'pending'})}>Restore earlier projection</button>
@@ -494,7 +495,7 @@ function PlayerProjection({game,player,onTrackPlayer,restore}) {
   </details>}
  </section>;
 }
-function PlayerForecast({game,player}) {
+function PlayerForecast({game,player,update,offline}) {
  const {stat}=player;
  const metric=stat?.metric??'pts';
  const statName=metrics[metric].toLowerCase();
@@ -507,7 +508,7 @@ function PlayerForecast({game,player}) {
   <h2 className="player-with-badge">{player.name} <AvailabilityBadge report={availability}/></h2>
   <div className="projection-headline">{stat?direction+' '+stat.line:range.low+'–'+range.high} {statName}</div>
   <div className="projection-context">{game.away.code} at {game.home.code} · {tipLabel(game.time)} PHT</div>
-  <PlayerLiveProgress game={game} player={player}/>
+  <PlayerLiveProgress game={game} player={player} update={update} offline={offline}/>
   {player.restored&&<p className="help">Earlier projection restored on this device.</p>}
   {!player.restored&&<>
   {player.market&&<p className="help">{player.market.method==='feed'?'1xBet line via OpticOdds':'1xBet line you entered'} · {tipLabel(player.market.checkedAt)} PHT</p>}
@@ -638,31 +639,18 @@ function GameWinner({game}) {
   </div>}
  </section>;
 }
-function PlayerProjections({games,loading}) {
- const [liveUpdates,setLiveUpdates]=useState({});
- const updateLiveStatus=useCallback((key,boardStatus,isLive)=>{
-  setLiveUpdates(previous=>{
-   const current=previous[key];
-   if(current?.boardStatus===boardStatus&&current.isLive===isLive)return previous;
-   return {...previous,[key]:{boardStatus,isLive}};
-  });
- },[]);
- const isLive=game=>{
-  const update=liveUpdates[game.key];
-  return update?.boardStatus===game.status?update.isLive:game.status==='live';
- };
- const projections=games.filter(game=>game.analysis.player)
-  .sort((first,second)=>Number(isLive(second))-Number(isLive(first)));
+function PlayerProjections({games,loading,updates,offline}) {
+ const projections=games.filter(game=>game.analysis.player);
  return <section className="panel players-projection" aria-labelledby="players-projection-title" aria-busy={loading}>
   <h3 className="card-title" id="players-projection-title">Player projections</h3>
   {projections.length>0?<ul>{projections.map(game=>{
    const {player}=game.analysis;
-   return <li key={game.key}><PlayerLiveProgress game={game} player={player} onLiveChange={updateLiveStatus}
+   return <li key={game.key}><PlayerLiveProgress game={game} player={player} update={updates[game.key]} offline={offline}
     selectionPhoto={<PlayerPhoto key={player.id} id={player.id} name={player.name}/>}/></li>;
   })}</ul>:<p role="status">{loading?'Loading player projections…':'No players selected for this date.'}</p>}
  </section>;
 }
-function Detail({game,games,activeTab,onTab,onOpen,onClose,backLabel,onTrackPlayer,restore}) {
+function Detail({game,games,activeTab,onTab,onOpen,onClose,backLabel,onTrackPlayer,restore,update,offline}) {
  const {player}=game.analysis;
  const selectedTeam=[game.away,game.home].find(side=>side.code===activeTab);
  const tab=selectedTeam?.code??'prediction';
@@ -680,7 +668,7 @@ function Detail({game,games,activeTab,onTab,onOpen,onClose,backLabel,onTrackPlay
  {tab==='prediction'&&<>
   <div className="detail-panels game-analysis">
    <div className="panel matchup-winner"><GameWinner game={game}/></div>
-   <PlayerProjection game={game} player={player} onTrackPlayer={onTrackPlayer} restore={restore}/>
+   <PlayerProjection game={game} player={player} onTrackPlayer={onTrackPlayer} restore={restore} update={update} offline={offline}/>
   </div>
   <TeamStats game={game}/>
  </>}
@@ -895,18 +883,21 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   }
   return [...merged.values()];
  },[data.entries,tracked]);
- const games=(data.date===date?data.games:[]).map(matchup=>{
+ const slateGames=(data.date===date?data.games:[]).map(matchup=>{
   const saved=tracked[matchup.key];
   if(!saved)return matchup;
   const recordedGame=['final','canceled'].includes(saved.game.status)?saved.game:null;
   return {...matchup,...recordedGame,analysis:{...matchup.analysis,
    team:saved.team??matchup.analysis.team,player:saved.player??matchup.analysis.player}};
  });
- const scoreboardGames=[...games.filter(game=>game.status==='live'),...games.filter(game=>game.status!=='live')];
  const savedMatchup=tracked[gameKey];
- const game=games.find(g=>g.key===gameKey)??(savedMatchup?.date===date?{
+ const savedGame=savedMatchup?.date===date&&!slateGames.some(game=>game.key===gameKey)?{
   ...savedMatchup.game,analysis:{...analyze(savedMatchup.game,[],{}),team:savedMatchup.team,player:savedMatchup.player},
- }:null);
+ }:null;
+ const updates=useLiveGames(date,savedGame?[...slateGames,savedGame]:slateGames,view==='schedule'||view==='results');
+ const games=slateGames.map(game=>withLiveScore(game,updates[game.key]?.game));
+ const scoreboardGames=[...games.filter(game=>game.status==='live'),...games.filter(game=>game.status!=='live')];
+ const game=games.find(g=>g.key===gameKey)??(savedGame?withLiveScore(savedGame,updates[gameKey]?.game):null);
  const dates=useMemo(()=>{
   const inWeek=date>=shift(data.today,-7)&&date<=shift(data.today,7);
   const start=shift(inWeek?data.today:date,-7);
@@ -1064,10 +1055,10 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
    {!games.length&&!error&&<div className="panel empty">{data.date!==date?'Loading matchups…':data.verified?'No NBA games scheduled.':'The schedule is unavailable for this date.'}</div>}
    <div className="slate-tools"><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">Official NBA &amp; ESPN Data <BadgeCheck className="glyph source-verified" fill="currentColor" strokeWidth={2}/></a>{!data.previewMode&&<button className="text-button" disabled={busy||offline} onClick={()=>refresh(date,true)}><Glyph name="refresh"/>{busy?'Updating…':'Refresh'}</button>}</div>
   </section><aside className="sidebar">
-  <PlayerProjections key={date} games={games} loading={data.date!==date&&!error}/>
+  <PlayerProjections games={scoreboardGames} loading={data.date!==date&&!error} updates={updates} offline={offline}/>
   </aside></div>
  </>}
- {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,view,game.key,tab)} onOpen={open} onClose={()=>view==='results'?choose(date,'results'):chooseSlate(followSlate?slateDate():date)} backLabel={view==='results'?'Back to date results':'Back to scoreboard'} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}
+ {matchupOpen&&<Detail key={game.key} game={game} games={games} update={updates[game.key]} offline={offline} activeTab={gameTab} onTab={tab=>choose(date,view,game.key,tab)} onOpen={open} onClose={()=>view==='results'?choose(date,'results'):chooseSlate(followSlate?slateDate():date)} backLabel={view==='results'?'Back to date results':'Back to scoreboard'} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}
  {view==='calendar'&&<><h1 className="sr-only">Results calendar</h1><div className="calendar-view"><Calendar date={date} today={data.today} entries={entries} onDay={d=>choose(d,'results',null,'prediction',false)}/><Tracker entries={entries} date={date}/></div></>}
  {view==='results'&&<DayResults key={date} date={date} entries={entries} games={games} tracked={tracked} hidden={matchupOpen} onBack={()=>choose(date,'calendar')} onOpen={open}/>}
  {notificationsOpen&&<Notifications alerts={alerts} onClose={closeNotifications}

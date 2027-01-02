@@ -79,7 +79,7 @@ test('live player box scores are opt-in and cannot settle a projection before th
     keys:['minutes','points','rebounds','assists'], athlts:[{athlt:{id},stats:['12',points,2,assists]}],
   }]});
   const respond=(content)=>new Response("window['__espnfitt__']="+JSON.stringify({page:{content}})+'</script>');
-  const read=(live=false)=>readResults(new Request('http://localhost/api/results?'+new URLSearchParams({date,game:key,box:key,...(live?{live:'1'}:{})})));
+  const read=(live=false,box=true)=>readResults(new Request('http://localhost/api/results?'+new URLSearchParams({date,game:key,...(box?{box:key}:{}),...(live?{live:'1'}:{})})));
   let final=false;
   let unavailable=false;
   let boxRequests=0;
@@ -94,6 +94,10 @@ test('live player box scores are opt-in and cannot settle a projection before th
   };
   try {
     assert.deepEqual(await (await read()).json(),{finals:[]});
+    assert.equal(boxRequests,0);
+    const scoreOnly=await (await read(true,false)).json();
+    assert.equal(scoreOnly.live[0].game.home.score,8);
+    assert.equal(scoreOnly.live[0].box,null);
     assert.equal(boxRequests,0);
     const response=await read(true);
     assert.equal(response.headers.get('cache-control'),'no-store');
