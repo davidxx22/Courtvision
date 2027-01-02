@@ -1024,9 +1024,10 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   if(navigator.locks)navigator.locks.request(notificationReadKey,commit).catch(commit);
   else commit();
  }
+ const scoreboardOpen=view==='schedule'&&!game;
  const matchupOpen=(view==='schedule'||view==='results')&&Boolean(game);
  const notificationsOpen=view==='notifications';
- return <div className={'app-shell'+(matchupOpen?' matchup-open':'')+(notificationsOpen?' notifications-open':'')}>
+ return <div className={'app-shell'+(scoreboardOpen?' scoreboard-open':'')+(matchupOpen?' matchup-open':'')+(notificationsOpen?' notifications-open':'')}>
  <div className="app-scroll" ref={contentScroll}>
  <div className="pull-refresh" aria-hidden="true" data-dragging={dragging||undefined} data-refreshing={refreshing||undefined}
   style={{'--pull-distance':pullHeight+'px','--pull-rotation':pull*2+'deg','--pull-opacity':Math.min(1,pullHeight/42)}}>
@@ -1039,7 +1040,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  </div></header>}
  <main className="main">
  {refreshNotice&&<p className="help" role="status">{refreshNotice}</p>}
- {view==='schedule'&&!game&&<>
+ {scoreboardOpen&&<>
   <div className="date-toolbar"><SchedulePicker date={date} today={data.today} onDay={chooseSlate}/><DateStrip dates={dates} date={date} today={data.today} onDay={chooseSlate}/></div>
   <div className="dashboard-grid"><section aria-labelledby="matchups-heading">
    <h2 id="matchups-heading" className="card-title">Games <span className="sr-only">on {longDate(date)}</span></h2>
