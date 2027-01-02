@@ -77,6 +77,7 @@ img { display: block; max-width: 100%; }
 .players-projection { display: grid; gap: 12px; }
 .players-projection ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .players-projection li { min-width: 0; padding: 12px; border-radius: 12px; background: var(--raised); box-shadow: 0 4px 14px #0006; }
+.players-projection li:has(> .player-live-progress[data-live]) { outline: 1px solid var(--green); outline-offset: -1px; }
 .players-projection > p { color: var(--muted); }
 .player-live-progress { display: grid; gap: 7px; }
 .player-projection .player-live-progress { margin-block: 12px; padding: 12px; border-radius: 10px; background: var(--raised); }
