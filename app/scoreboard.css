@@ -118,7 +118,7 @@
 .score-value { grid-column:2; color:var(--secondary); }
 .score-value[data-side=home] { grid-column:4; }
 .score-value.score-winner { color:var(--text); }
-.score-team.score-loser img,.score-value.score-loser { filter:blur(.5px); opacity:.7; }
+.score-team.score-loser img,.score-value.score-loser { filter:blur(.35px); opacity:.7; }
 .score-meta { grid-column:3; line-height:1.2; font-size:clamp(10px,3.6cqi,15px); }
 .score-meta.scheduled-tipoff { grid-column:2 / 5; }
 .score-meta:has(.score-period) { position:relative; }
