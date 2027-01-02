@@ -40,14 +40,15 @@ function Logo({team,small=false}) {
 function TeamRow({team}) {
  return <div className="team-row"><Logo team={team}/><div><strong>{team.nickname}</strong><small>{team.code}{team.record?' · '+team.record:''}</small></div>{team.score!==null&&Number.isFinite(team.score)&&<span className="team-score">{team.score}</span>}</div>;
 }
-function ScoreTeam({team,winner}) {
- const scored=Number.isFinite(team.score);
+function ScoreTeam({team,winner,side}) {
  const result=winner===null?'':winner===team.code?' score-winner':' score-loser';
  return <>
-  <span className={'score-team'+result}><Logo team={team}/><strong>{team.nickname??team.code}</strong></span>
-  <span className={'score-record'+(scored?' scored':'')+result}>
-   {scored?team.score:team.record??'—'}
+  <span className={'score-team'+result} data-side={side}>
+   <Logo team={team}/>
+   <strong>{team.nickname??team.code}</strong>
+   {team.record&&<small>{team.record}</small>}
   </span>
+  {Number.isFinite(team.score)&&<span className={'score-value'+result} data-side={side}>{team.score}</span>}
  </>;
 }
 function winnerCode(game) {
@@ -61,16 +62,19 @@ function MatchupScore({game,onOpen,missingScore=false}) {
  const live=!missingScore&&game.status==='live';
  const [period,clock]=live?parseLiveDetail(game.liveDetail):[];
  const label=missingScore?'Score unavailable':live?['Live',period,clock].filter(Boolean).join(' '):state==='Scheduled'?tipLabel(game.time):state;
- const details=[game.away,game.home].map(team=>(team.nickname??team.code)+' '+(team.score??team.record??''));
+ const details=[game.away,game.home].map(team=>{
+  const score=Number.isFinite(team.score)?' '+team.score:'';
+  return (team.nickname??team.code)+score+(team.record?' · '+team.record:'');
+ });
  const colors={'--away-color':teamColors[game.away.code],'--home-color':teamColors[game.home.code]};
  return <Control className="score-open" data-live={live||undefined} style={colors} onClick={onOpen}
   aria-label={(game.away.nickname??game.away.code)+' at '+(game.home.nickname??game.home.code)+' · '+label+' · '+details.join(', ')}>
-  <ScoreTeam team={game.away} winner={winner}/>
+  <ScoreTeam team={game.away} winner={winner} side="away"/>
   <b className="score-meta">
    {clock&&<span className="score-period">{period}</span>}
    {live?(clock??period):label}
   </b>
-  <ScoreTeam team={game.home} winner={winner}/>
+  <ScoreTeam team={game.home} winner={winner} side="home"/>
   {!onOpen&&<span className="recap-chevron"><Glyph name="down"/></span>}
  </Control>;
 }
