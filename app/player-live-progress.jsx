@@ -103,11 +103,17 @@ export function PlayerLiveProgress({game,player,selectionPhoto}) {
  return <div className="player-live-progress" data-tone={tone} data-live={isLive||undefined}>
   {selectionPhoto&&<div className="projection-selection">
    {selectionPhoto}
-   <div className="projection-selection-copy"><span>{player.name}</span><strong>{selection}</strong></div>
+   <div className="projection-selection-copy">
+    <div className="projection-selection-heading">
+     <span className="projection-player-name">{player.name}</span>
+     {verdict&&<span className="projection-verdict" data-verdict={verdict}>{verdictLabel}</span>}
+    </div>
+    <strong>{selection}</strong>
+   </div>
   </div>}
   <div><span>{isFinal?'Final stat':'Game progress'}</span><span className="projection-stat-count" aria-live="polite">{hasCount?`${current} ${statName}`:'—'}</span></div>
   {hasCount&&<progress value={Math.min(current,target)} max={target} aria-label={`${player.name} · ${selection}`}
    aria-valuetext={[`${current} ${statName}`,verdict?verdictLabel:note||(isLive?'Live':'')].filter(Boolean).join('. ')}/>}
-  {verdict?<span className="projection-verdict" data-verdict={verdict}>{verdictLabel}</span>:note&&<small>{note}</small>}
+  {note&&<small>{note}</small>}
  </div>;
 }
