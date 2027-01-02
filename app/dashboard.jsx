@@ -642,9 +642,11 @@ function PlayerProjections({games,loading}) {
  const projections=games.filter(game=>game.analysis.player);
  return <section className="panel players-projection" aria-labelledby="players-projection-title" aria-busy={loading}>
   <h3 className="card-title" id="players-projection-title">Player projections</h3>
-  {projections.length>0?<ul>{projections.map(game=><li key={game.key}>
-   <PlayerLiveProgress game={game} player={game.analysis.player} showSelection/>
-  </li>)}</ul>:<p role="status">{loading?'Loading player projections…':'No players selected for this date.'}</p>}
+  {projections.length>0?<ul>{projections.map(game=>{
+   const {player}=game.analysis;
+   return <li key={game.key}><PlayerLiveProgress game={game} player={player}
+    selectionPhoto={<PlayerPhoto key={player.id} id={player.id} name={player.name}/>}/></li>;
+  })}</ul>:<p role="status">{loading?'Loading player projections…':'No players selected for this date.'}</p>}
  </section>;
 }
 function Detail({game,games,activeTab,onTab,onOpen,onClose,backLabel,onTrackPlayer,restore}) {
