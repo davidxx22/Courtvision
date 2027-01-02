@@ -10,7 +10,7 @@ import { oneXBetNbaUrl, parseEnteredMarkets, validPlayerLine } from '../lib/play
 import { screenshotMarketReview } from '../lib/market-screenshot.mjs';
 import { useAppRefresh } from './use-app-refresh.js';
 import { useLiveGames, withLiveScore } from './use-live-games.js';
-import { useTrackedForecasts } from './use-tracked-forecasts.js';
+import { backgroundPlayerEntries, useTrackedForecasts } from './use-tracked-forecasts.js';
 import { PlayerLiveProgress } from './player-live-progress.jsx';
 import './scoreboard.css';
 import './player-stats.css';
@@ -27,6 +27,7 @@ const pageViews=['calendar','results','notifications','settings'];
 const basePrefs={ready:false,results:true,daily:true};
 const snapshotKey='courtvision:board:';
 const notificationReadKey='courtvision:notifications-read';
+const backgroundTokenKey='courtvision:background-alerts';
 const projectionRecord=({correct,total})=>correct+'/'+total;
 const indicators={correct:'Correct',incorrect:'Incorrect',pending:'Pending',void:'Excluded'};
 function status(game){
@@ -806,13 +807,14 @@ function Notifications({alerts,onClear,onClearAll,onClose}) {
   </dialog>
  </section>;
 }
-function Settings({data,prefs,setPrefs,install,installable,message,setMessage}) {
+function Settings({data,prefs,setPrefs,install,installable,message,setMessage,backgroundToken,onBackgroundToken,tracked}) {
  const [enabled,setEnabled]=useState(false);
  const [permission,setPermission]=useState('default');
+ const [setupCode,setSetupCode]=useState('');
  useEffect(()=>{
-   if('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(r=>r?.pushManager?.getSubscription()).then(s=>setEnabled(Boolean(s))).catch(()=>{});
+   if('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(r=>r?.pushManager?.getSubscription()).then(s=>setEnabled(Boolean(s&&(!data.backgroundPush||backgroundToken)))).catch(()=>{});
    if('Notification' in window)setPermission(Notification.permission);
- },[]);
+ },[data.backgroundPush,backgroundToken]);
  async function enableResultAlerts() {
   if(!('Notification' in window)||!('serviceWorker' in navigator)){
    setMessage('On iPhone, add Courtvision to your Home Screen and open it there to enable device alerts.');
@@ -839,8 +841,22 @@ function Settings({data,prefs,setPrefs,install,installable,message,setMessage}) 
     const base=data.pushKey.replaceAll('-','+').replaceAll('_','/');
     const bytes=Uint8Array.from(atob(base.padEnd(Math.ceil(base.length/4)*4,'=')),s=>s.charCodeAt(0));
     sub??=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
-    const res=await fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription:sub.toJSON(),preferences:nextPrefs})});
-    if(!res.ok) throw new Error('Could not save notification settings.');
+    if(data.backgroundPush){
+     const res=await fetch('/api/background-push',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({subscription:sub.toJSON(),code:setupCode,token:backgroundToken,entries:backgroundPlayerEntries(tracked)})});
+     const result=await res.json();
+     if(!res.ok)throw new Error(result.error??'Could not enable background alerts.');
+     onBackgroundToken(result.token);
+     setPrefs({...nextPrefs,results:true});
+     setSetupCode('');
+    }else{
+     const res=await fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription:sub.toJSON(),preferences:nextPrefs})});
+     if(!res.ok) throw new Error('Could not save notification settings.');
+    }
+   }else if(data.backgroundPush){
+    if(sub)await sub.unsubscribe();
+    onBackgroundToken('');
+    setPrefs({...nextPrefs,results:false});
    }else if(sub){
     const json=sub.toJSON();
     const res=await fetch('/api/push',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint,auth:json.keys.auth})});
@@ -852,9 +868,12 @@ function Settings({data,prefs,setPrefs,install,installable,message,setMessage}) 
   }catch(e){setMessage(e.message);}
  }
  return <div className="settings-view"><section className="panel stat-panel"><h2>Notifications</h2>
-  <p>{data.pushKey?'Choose which NBA updates this device receives.':'Courtvision checks your saved forecasts while the app is open and when you return.'}</p>
-  {Object.entries(data.pushKey?{ready:'New player projections',results:'Player projection results',daily:'Daily player summary'}:{results:'Player projection results'}).map(([key,label])=><label className="setting-row" key={key}>{label}<input type="checkbox" checked={prefs[key]} onChange={e=>{const next={...prefs,[key]:e.target.checked};setPrefs(next);if(enabled&&data.pushKey)subscription(true,next);}}/></label>)}
-  {data.pushKey?<button className="primary" onClick={()=>subscription(!enabled)}>{enabled?'Disable push notifications':'Enable push notifications'}</button>:
+  <p>{data.backgroundPush?'Get player projection results even when Courtvision is closed.':data.pushKey?'Choose which NBA updates this device receives.':'Courtvision checks your saved forecasts while the app is open and when you return.'}</p>
+  {data.backgroundPush&&!enabled&&!backgroundToken&&<label className="setting-row">Notification setup code
+   <input type="password" autoComplete="off" value={setupCode} onChange={event=>setSetupCode(event.target.value)}/>
+  </label>}
+  {!data.backgroundPush&&Object.entries(data.pushKey?{ready:'New player projections',results:'Player projection results',daily:'Daily player summary'}:{results:'Player projection results'}).map(([key,label])=><label className="setting-row" key={key}>{label}<input type="checkbox" checked={prefs[key]} onChange={e=>{const next={...prefs,[key]:e.target.checked};setPrefs(next);if(enabled&&data.pushKey)subscription(true,next);}}/></label>)}
+  {data.pushKey?<button className="primary" disabled={data.backgroundPush&&!enabled&&!backgroundToken&&!setupCode} onClick={()=>subscription(!enabled)}>{enabled?'Disable push notifications':'Enable push notifications'}</button>:
    <button className="primary" onClick={enableResultAlerts} disabled={permission==='granted'}>{permission==='granted'?'Device alerts allowed':'Enable device alerts'}</button>}
   {message&&<p role="status" className="help">{message}</p>}
  </section><section className="panel stat-panel"><div className="section-label">Home screen</div><h2>Install Courtvision</h2><p>Open saved schedules and analyses from your home screen. Previously viewed data remains available offline.</p><button className="primary" onClick={install}>{installable?'Install app':'Show install instructions'}</button></section></div>;
@@ -867,7 +886,8 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  const [followSlate,setFollowSlate]=useState(initialFollowSlate);
  const [offline,setOffline]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [prefs,setPrefs]=useState(basePrefs),[prompt,setPrompt]=useState(null),[notice,setNotice]=useState(''),[installHelp,setInstallHelp]=useState(false);
- const {tracked,trackPlayer,resultHistory}=useTrackedForecasts(data,prefs);
+ const [backgroundToken,setBackgroundToken]=useState('');
+ const {tracked,trackPlayer,resultHistory}=useTrackedForecasts(data,prefs,backgroundToken);
  const [dismissed,setDismissed]=useState([]);
  const dismissedIds=new Set(dismissed);
  const alerts=resultHistory.filter(alert=>!dismissedIds.has(alert.id));
@@ -947,6 +967,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
    try{
     const savedPrefs=localStorage.getItem('courtvision:prefs');
     if(savedPrefs)setPrefs(JSON.parse(savedPrefs));
+    setBackgroundToken(localStorage.getItem(backgroundTokenKey)??'');
     localStorage.setItem(snapshotKey+initial.date,JSON.stringify(initial));
    }catch{}
    const params=new URLSearchParams(location.search);
@@ -1002,6 +1023,10 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
    return ()=>{clearInterval(timer);clearTimeout(first);};
  },[date]);
  function changePrefs(next){setPrefs(next);try{localStorage.setItem('courtvision:prefs',JSON.stringify(next));}catch{}}
+ function changeBackgroundToken(token){
+  setBackgroundToken(token);
+  try{if(token)localStorage.setItem(backgroundTokenKey,token);else localStorage.removeItem(backgroundTokenKey);}catch{}
+ }
  async function install(){
   if(prompt){await prompt.prompt();await prompt.userChoice;setPrompt(null);}
   else setInstallHelp(v=>!v);
@@ -1063,7 +1088,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
  {view==='results'&&<DayResults key={date} date={date} entries={entries} games={games} tracked={tracked} hidden={matchupOpen} onBack={()=>choose(date,'calendar')} onOpen={open}/>}
  {notificationsOpen&&<Notifications alerts={alerts} onClose={closeNotifications}
   onClear={id=>dismissNotifications([id])} onClearAll={()=>dismissNotifications(alerts.map(alert=>alert.id))}/>}
- {view==='settings'&&<><h1 className="sr-only">Settings</h1><Settings data={data} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice}/></>}
+ {view==='settings'&&<><h1 className="sr-only">Settings</h1><Settings data={data} tracked={tracked} backgroundToken={backgroundToken} onBackgroundToken={changeBackgroundToken} prefs={prefs} setPrefs={changePrefs} install={install} installable={Boolean(prompt)} message={notice} setMessage={setNotice}/></>}
  {installHelp&&<div className="panel install-help"><h3>Install from your browser</h3><p>On iPhone or iPad, open this site in Safari and use Share → Add to Home Screen. In supported desktop and Android browsers, look for Install in the address bar or browser menu.</p><button onClick={()=>setInstallHelp(false)}>Close</button></div>}
  </main>
  </div>

@@ -6,3 +6,5 @@ public/ocr/
 .env*
 !.env.example
 *.tsbuildinfo
+/.swc
+.workflow-data/

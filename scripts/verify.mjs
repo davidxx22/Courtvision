@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import webpush from 'web-push';
+import { backgroundDeviceToken, authorizeBackgroundPush } from '../lib/background-push.mjs';
+import { sendFinishedProjections } from '../workflows/player-results.js';
 import snapshot from '../lib/snapshot.json' with {type:'json'};
 import savedPreview from '../lib/saved-preview.json' with {type:'json'};
 import { dateKey, matchupKey, nextSlateChange, slateDate, tipLabel, summary } from '../lib/shared.mjs';
@@ -119,6 +122,43 @@ test('live player box scores are opt-in and cannot settle a projection before th
     globalThis.fetch=network;
     if(preview===undefined)delete process.env.COURTVISION_SAVED_PREVIEW;
     else process.env.COURTVISION_SAVED_PREVIEW=preview;
+  }
+});
+
+test('background result alerts authenticate a device and send only a verified final result',async()=>{
+  const network=globalThis.fetch,send=webpush.sendNotification;
+  const environment={VAPID_PUBLIC_KEY:'public-key',VAPID_PRIVATE_KEY:'private-key',
+    VAPID_SUBJECT:'mailto:test@example.com',COURTVISION_PUSH_SETUP_CODE:'test-setup-code'};
+  const prior=Object.fromEntries(Object.keys(environment).map(key=>[key,process.env[key]]));
+  Object.assign(process.env,environment);
+  const subscription={endpoint:'https://web.push.apple.com/Q-test',keys:{auth:'test-auth',p256dh:'test-key'}};
+  const messages=[];
+  webpush.sendNotification=async (recipient,payload)=>messages.push({recipient,...JSON.parse(payload)});
+  const date='2026-12-28',key='PHI-LAC-'+date;
+  const entry={key,date,player:{id:'123',name:'Sample Player',team:'LAC',result:'pending',stat:{metric:'ast',line:6.5,direction:'over'}}};
+  let final=false;
+  const fitt=content=>new Response("window['__espnfitt__']="+JSON.stringify({page:{content}})+'</script>');
+  globalThis.fetch=async url=>String(url).includes('/scoreboard/')
+    ?fitt({scoreboard:{evts:[{id:'test',date:'2026-12-28T02:00:00Z',status:{state:final?'post':'in',description:final?'Final':'In progress'},
+      competitors:[{abbrev:'PHI',isHome:false,score:5},{abbrev:'LAC',isHome:true,score:8}]}]}})
+    :fitt({gamepackage:{bxscr:[['PHI','456',5,1],['LAC','123',8,7]].map(([abbrev,id,pts,ast])=>
+      ({tm:{abbrev},stats:[{keys:['minutes','points','rebounds','assists'],athlts:[{athlt:{id},stats:[20,pts,2,ast]}]}]}))}});
+  try{
+    const token=backgroundDeviceToken(subscription);
+    assert.equal(authorizeBackgroundPush(subscription,{token}),true);
+    assert.equal(authorizeBackgroundPush({...subscription,endpoint:subscription.endpoint+'-other'},{token}),false);
+    assert.equal(authorizeBackgroundPush(subscription,{code:'wrong'}),false);
+    assert.deepEqual(await sendFinishedProjections(date,subscription,[entry]),{finished:[],unsubscribed:false});
+    assert.equal(messages.length,0);
+    final=true;
+    assert.deepEqual(await sendFinishedProjections(date,subscription,[entry]),{finished:[key],unsubscribed:false});
+    assert.equal(messages.length,1);
+    assert.equal(messages[0].title,'Player projection · Correct');
+    assert.equal(messages[0].id,key+':player');
+    assert.match(messages[0].body,/Finished with 7 assists/);
+  }finally{
+    globalThis.fetch=network;webpush.sendNotification=send;
+    for(const [key,value] of Object.entries(prior)){if(value===undefined)delete process.env[key];else process.env[key]=value;}
   }
 });
 

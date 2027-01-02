@@ -20,11 +20,22 @@ function showResultNotifications(alerts) {
  }).catch(()=>{});
 }
 
-export function useTrackedForecasts(data, prefs) {
+export function backgroundPlayerEntries(tracked) {
+ const now=Date.now();
+ return Object.values(tracked).flatMap(entry=>{
+  const time=entry.game?.time;
+  if(entry.player?.result!=='pending'||Date.parse(time)<now-18*3600000||Date.parse(time)>now+40*3600000)return [];
+  const {id,name,team,stat,estimates}=entry.player;
+  return [{key:entry.key,time,player:{id,name,team,stat,estimates}}];
+ });
+}
+
+export function useTrackedForecasts(data, prefs, backgroundToken) {
  const [tracked,setTracked]=useState({});
  const latest=useRef(tracked);
  const notify=useRef(prefs.results);
  const checking=useRef(false);
+ const backgroundEnabled=Boolean(data.backgroundPush&&backgroundToken&&prefs.results);
 
  function updateTracked(change) {
   const previous=readTracked(latest.current);
@@ -47,8 +58,8 @@ export function useTrackedForecasts(data, prefs) {
  },[]);
 
  useEffect(()=>{
-  notify.current=prefs.results;
- },[prefs.results]);
+  notify.current=prefs.results&&!backgroundEnabled;
+ },[prefs.results,backgroundEnabled]);
 
  useEffect(()=>{
   const archive=new Map(data.entries.map(entry=>[entry.key,entry]));
@@ -124,6 +135,35 @@ export function useTrackedForecasts(data, prefs) {
    window.removeEventListener('online',check);
   };
  },[]);
+
+ useEffect(()=>{
+  if(!backgroundEnabled||!('serviceWorker' in navigator))return;
+  const entries=backgroundPlayerEntries(tracked);
+  if(!entries.length)return;
+  const request=new AbortController();
+  let retry;
+  async function syncWatches(){
+   clearTimeout(retry);
+   if(!navigator.onLine||request.signal.aborted)return;
+   try{
+    const reg=await navigator.serviceWorker.getRegistration();
+    const subscription=await reg?.pushManager?.getSubscription();
+    if(!subscription)return;
+    const response=await fetch('/api/background-push',{method:'POST',headers:{'Content-Type':'application/json'},
+     signal:request.signal,body:JSON.stringify({subscription:subscription.toJSON(),token:backgroundToken,entries})});
+    if(!response.ok&&response.status!==401&&response.status!==400)throw new Error('Background alert registration unavailable');
+   }catch{
+    if(!request.signal.aborted)retry=setTimeout(syncWatches,30_000);
+   }
+  }
+  syncWatches();
+  window.addEventListener('online',syncWatches);
+  return ()=>{
+   request.abort();
+   clearTimeout(retry);
+   window.removeEventListener('online',syncWatches);
+  };
+ },[backgroundEnabled,backgroundToken,tracked]);
 
  const trackPlayer=(game,player)=>updateTracked(entries=>recordForecast(entries,game,'player',player,Date.now(),true));
  const resultHistory=useMemo(()=>Object.values(tracked)

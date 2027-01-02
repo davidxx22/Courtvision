@@ -255,6 +255,7 @@ select, input[type=number] { min-height: 36px; border: 1px solid var(--line); bo
 .table-wrap button[aria-pressed=true] { color: var(--green); }
 .table-wrap small { display: block; color: var(--muted); font-weight: 400; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: 12px; padding-block: 8px; border-bottom: 1px solid var(--line); }
+.setting-row input[type=password] { width: 50%; height: 40px; min-width: 0; padding: 8px; font-size: 16px; }
 .setting-row input { accent-color: var(--green); width: 16px; height: 16px; }
 .primary { min-height: 40px; margin-top: 12px; padding: 8px 12px; border: 0; border-radius: 8px; background: var(--text); color: var(--ink); font-weight: 600; }
 .install-help { margin-top: 12px; padding: 16px; }

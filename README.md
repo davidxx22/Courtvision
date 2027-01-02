@@ -36,9 +36,13 @@ npm start
 
 Import this repository as a Next.js project with the root directory left at the repository root. The main scoreboard shows today’s Philippine-time slate until 8 PM, then moves to tomorrow’s games. That change also happens when an open app returns from the background. Dates chosen manually stay selected.
 
-With Vercel system environment variables enabled, the app reads current schedules, box scores, and availability reports, with the bundled snapshot as a fallback. Pregame forecasts are generated on demand and saved in the current browser or installed app. Courtvision checks these forecasts for final results while open and when the app is reopened. Results appear in the calendar and on the Notifications page, which opens from the bell. **Enable device alerts** in Settings to show system notifications as results arrive. `COURTVISION_SAVED_PREVIEW=1` limits the board to the bundled game data.
+With Vercel system environment variables enabled, the app reads current schedules, box scores, and availability reports, with the bundled snapshot as a fallback. Pregame forecasts are generated on demand and saved in the current browser or installed app. Courtvision checks these forecasts for final results while open and when the app is reopened. Vercel Workflows can also check for player results and deliver Web Push while the app is closed. Results appear in the calendar and on the Notifications page, which opens from the bell. **Enable device alerts** in Settings to show system notifications as results arrive. `COURTVISION_SAVED_PREVIEW=1` limits the board to the bundled game data.
 
 Set the server-side `OPTICODDS_API_KEY` in Vercel to enable automatic player forecasts from [OpticOdds' 1xBet feed](https://opticodds.com/sportsbooks/1xbet-api). The key needs access to NBA player markets from 1xBet. The app reads current main player lines only and refreshes them each minute. Without a key or an available line, the Prediction tab accepts lines you enter from 1xBet.
+
+### Background result alerts on Vercel
+
+Set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, and a private COURTVISION_PUSH_SETUP_CODE in the Production environment, then redeploy. The setup code is only for enrolling your own devices. On iPhone or iPad, open the installed Home Screen app, enter the code in Settings, and turn on push notifications. Courtvision then watches the player projections you saved on that device and checks for verified results at five-minute intervals near the end of games. The notification opens the matchup, and the inbox and calendar refresh when you reopen the app.
 
 ### Live deployment
 
