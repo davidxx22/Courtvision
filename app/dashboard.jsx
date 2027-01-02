@@ -63,11 +63,12 @@ function MatchupScore({game,onOpen,missingScore=false}) {
  const label=missingScore?'Score unavailable':live?['Live',period,clock].filter(Boolean).join(' '):state==='Scheduled'?tipLabel(game.time):state;
  const details=[game.away,game.home].map(team=>(team.nickname??team.code)+' '+(team.score??team.record??''));
  const colors={'--away-color':teamColors[game.away.code],'--home-color':teamColors[game.home.code]};
- return <Control className="score-open" style={colors} onClick={onOpen}
+ return <Control className="score-open" data-live={live||undefined} style={colors} onClick={onOpen}
   aria-label={(game.away.nickname??game.away.code)+' at '+(game.home.nickname??game.home.code)+' · '+label+' · '+details.join(', ')}>
   <ScoreTeam team={game.away} winner={winner}/>
-  <b className={live?'score-meta live-score':'score-meta'}>
-   {live?<><span className="live-label">Live</span>{period&&<span>{period}</span>}{clock&&<span>{clock}</span>}</>:label}
+  <b className="score-meta">
+   {clock&&<span className="score-period">{period}</span>}
+   {live?(clock??period):label}
   </b>
   <ScoreTeam team={game.home} winner={winner}/>
   {!onOpen&&<span className="recap-chevron"><Glyph name="down"/></span>}
