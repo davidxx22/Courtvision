@@ -882,6 +882,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   return {...matchup,...recordedGame,analysis:{...matchup.analysis,
    team:saved.team??matchup.analysis.team,player:saved.player??matchup.analysis.player}};
  });
+ const scoreboardGames=[...games.filter(game=>game.status==='live'),...games.filter(game=>game.status!=='live')];
  const savedMatchup=tracked[gameKey];
  const game=games.find(g=>g.key===gameKey)??(savedMatchup?.date===date?{
   ...savedMatchup.game,analysis:{...analyze(savedMatchup.game,[],{}),team:savedMatchup.team,player:savedMatchup.player},
@@ -1038,7 +1039,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
   <div className="dashboard-grid"><section aria-labelledby="matchups-heading">
    <h2 id="matchups-heading" className="card-title">Games <span className="sr-only">on {longDate(date)}</span></h2>
    {error&&<p className="help" role="status">{error}</p>}
-   {games.length>0&&<div className="scoreboard-grid">{games.map(g=><article className="scoreboard-card" key={g.key}><MatchupScore game={g} onOpen={()=>open(g.key)}/></article>)}</div>}
+   {games.length>0&&<div className="scoreboard-grid">{scoreboardGames.map(g=><article className="scoreboard-card" key={g.key}><MatchupScore game={g} onOpen={()=>open(g.key)}/></article>)}</div>}
    {!games.length&&!error&&<div className="panel empty">{data.date!==date?'Loading matchups…':data.verified?'No NBA games scheduled.':'The schedule is unavailable for this date.'}</div>}
    <div className="slate-tools"><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">Official NBA &amp; ESPN Data <BadgeCheck className="glyph source-verified" fill="currentColor" strokeWidth={2}/></a>{!data.previewMode&&<button className="text-button" disabled={busy||offline} onClick={()=>refresh(date,true)}><Glyph name="refresh"/>{busy?'Updating…':'Refresh'}</button>}</div>
   </section><aside className="sidebar">
