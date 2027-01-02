@@ -39,6 +39,11 @@ self.addEventListener('message',event=>{
 self.addEventListener('push',event=>{
  let data={};
  try{data=event.data?.json()??{};}catch{}
+ // Workflows started before this deployment can still send the previous format.
+ if(data.label==='Player projection'&&data.name&&data.actual&&data.title?.startsWith('Player projection · ')){
+  data.title=data.title.replace('Player projection · ','Player Projection - ');
+  data.body=[data.name,data.line].filter(Boolean).join(' - ')+'\n'+data.actual;
+ }
  event.waitUntil(self.registration.showNotification(data.title||'Courtvision', {
   body:data.body||'New NBA results are available.', icon:data.icon||'/icon-192.png', badge:'/icon-192.png', tag:data.id,
   data:{url:data.url||'/'}

@@ -38,7 +38,7 @@ test('device forecasts survive refreshes and settle once against the originally 
   const settled=applyFinals(partial,[{...response,box:[{id:'p1',team:player.team,ast:7}]}],now+20000);
   assert.equal(settled[game.key].player.result,'correct');
   assert.equal(settled[game.key].player.stat.line,6.5);
-  assert.match(playerResultAlert(settled[game.key]).body,/Over 6\.5 assists · Finished with 7 assists/);
+  assert.equal(playerResultAlert(settled[game.key]).body,'Example Player - Over 6.5 assists\nFinished with 7 assists');
   assert.equal(settled[game.key].team.settledAt,now+10000);
   const legacy={...settled[game.key],player:{...player,stat:undefined,estimates:{pts:{low:18,high:24}},actual:21,result:'correct',settledAt:now+20000}};
   const legacyAlert=playerResultAlert(legacy);
@@ -153,9 +153,9 @@ test('background result alerts authenticate a device and send only a verified fi
     final=true;
     assert.deepEqual(await sendFinishedProjections(date,subscription,[entry]),{finished:[key],unsubscribed:false});
     assert.equal(messages.length,1);
-    assert.equal(messages[0].title,'Player projection · Correct');
+    assert.equal(messages[0].title,'Player Projection - Correct');
     assert.equal(messages[0].id,key+':player');
-    assert.match(messages[0].body,/Finished with 7 assists/);
+    assert.equal(messages[0].body,'Sample Player - Over 6.5 assists\nFinished with 7 assists');
   }finally{
     globalThis.fetch=network;webpush.sendNotification=send;
     for(const [key,value] of Object.entries(prior)){if(value===undefined)delete process.env[key];else process.env[key]=value;}
