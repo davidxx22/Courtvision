@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, BadgeCheck, Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, House, Loader, RefreshCw, Settings as SettingsIcon, X } from 'lucide-react';
 import { average, dateKey, dayLabel, nextSlateChange, parseLiveDetail, playerPhotoUrl, shift, slateDate, tipLabel, summary, round, signed } from '../lib/shared.mjs';
 import { analyze, hitsStatLine, metrics, rankPlayerMarkets } from '../lib/analysis.mjs';
@@ -639,12 +639,25 @@ function GameWinner({game}) {
  </section>;
 }
 function PlayerProjections({games,loading}) {
- const projections=games.filter(game=>game.analysis.player);
+ const [liveUpdates,setLiveUpdates]=useState({});
+ const updateLiveStatus=useCallback((key,boardStatus,isLive)=>{
+  setLiveUpdates(previous=>{
+   const current=previous[key];
+   if(current?.boardStatus===boardStatus&&current.isLive===isLive)return previous;
+   return {...previous,[key]:{boardStatus,isLive}};
+  });
+ },[]);
+ const isLive=game=>{
+  const update=liveUpdates[game.key];
+  return update?.boardStatus===game.status?update.isLive:game.status==='live';
+ };
+ const projections=games.filter(game=>game.analysis.player)
+  .sort((first,second)=>Number(isLive(second))-Number(isLive(first)));
  return <section className="panel players-projection" aria-labelledby="players-projection-title" aria-busy={loading}>
   <h3 className="card-title" id="players-projection-title">Player projections</h3>
   {projections.length>0?<ul>{projections.map(game=>{
    const {player}=game.analysis;
-   return <li key={game.key}><PlayerLiveProgress game={game} player={player}
+   return <li key={game.key}><PlayerLiveProgress game={game} player={player} onLiveChange={updateLiveStatus}
     selectionPhoto={<PlayerPhoto key={player.id} id={player.id} name={player.name}/>}/></li>;
   })}</ul>:<p role="status">{loading?'Loading player projections…':'No players selected for this date.'}</p>}
  </section>;
@@ -1051,7 +1064,7 @@ export default function Dashboard({initial,initialView,initialGame,initialTab,in
    {!games.length&&!error&&<div className="panel empty">{data.date!==date?'Loading matchups…':data.verified?'No NBA games scheduled.':'The schedule is unavailable for this date.'}</div>}
    <div className="slate-tools"><a href="https://www.nba.com/schedule" target="_blank" rel="noreferrer">Official NBA &amp; ESPN Data <BadgeCheck className="glyph source-verified" fill="currentColor" strokeWidth={2}/></a>{!data.previewMode&&<button className="text-button" disabled={busy||offline} onClick={()=>refresh(date,true)}><Glyph name="refresh"/>{busy?'Updating…':'Refresh'}</button>}</div>
   </section><aside className="sidebar">
-  <PlayerProjections games={games} loading={data.date!==date&&!error}/>
+  <PlayerProjections key={date} games={games} loading={data.date!==date&&!error}/>
   </aside></div>
  </>}
  {matchupOpen&&<Detail key={game.key} game={game} games={games} activeTab={gameTab} onTab={tab=>choose(date,view,game.key,tab)} onOpen={open} onClose={()=>view==='results'?choose(date,'results'):chooseSlate(followSlate?slateDate():date)} backLabel={view==='results'?'Back to date results':'Back to scoreboard'} onTrackPlayer={trackPlayer} restore={game.key===initialGame?initialRestore:null}/>}

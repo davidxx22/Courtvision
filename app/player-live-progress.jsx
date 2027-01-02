@@ -4,7 +4,7 @@ import { dateKey } from '../lib/shared.mjs';
 
 const refreshInterval=30_000;
 
-export function PlayerLiveProgress({game,player,selectionPhoto}) {
+export function PlayerLiveProgress({game,player,selectionPhoto,onLiveChange}) {
  const {stat,estimates}=player;
  const metric=stat?.metric??'pts';
  const statName=metrics[metric]?.toLowerCase();
@@ -70,11 +70,15 @@ export function PlayerLiveProgress({game,player,selectionPhoto}) {
   };
  },[canTrack,key,pending,status,tip]);
 
- if(!canTrack)return null;
  const match=snapshot?.key===key?snapshot:null;
  const currentStatus=['final','canceled','postponed'].includes(status)?status:match?.game.status??status;
  const isFinal=currentStatus==='final'||!pending&&Number.isFinite(player.actual);
  const isLive=currentStatus==='live'&&!isFinal;
+ useEffect(()=>{
+  if(canTrack)onLiveChange?.(key,status,isLive);
+ },[canTrack,key,status,isLive,onLiveChange]);
+
+ if(!canTrack)return null;
  const boxPlayer=match?.box?.find(row=>String(row.id)===String(player.id)&&row.team===player.team);
  const boxValue=boxPlayer?.[metric];
  const hasFinalBox=match?.game.status==='final'&&Boolean(match.box);
